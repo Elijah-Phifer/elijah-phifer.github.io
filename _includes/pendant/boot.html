@@ -1,0 +1,20 @@
+{%- assign pubs = site.publications | size -%}
+{%- assign evs = site.data.events | size -%}
+{%- assign projs = site.data.projects | size -%}
+<div class="boot" id="boot" hidden>
+  <div class="boot-inner">
+    <div class="boot-logo"><span class="orb"></span><span>EP·OS</span></div>
+    <ol class="boot-log" id="boot-log">
+      <li data-ok="OK">Power-on self test</li>
+      <li data-ok="6 AXES">Calibrating joints</li>
+      <li data-ok="{{ pubs }}">Loading publications</li>
+      <li data-ok="{{ evs }}">Loading events</li>
+      <li data-ok="{{ projs }}">Loading projects</li>
+      <li data-ok="READY">Starting controller</li>
+    </ol>
+    <div class="boot-bar"><i id="boot-bar"></i></div>
+    <button class="boot-start" id="boot-start" type="button" hidden><span>&#9654;</span> Press START</button>
+    <p class="boot-hint" id="boot-hint" hidden>starts with calm music · mute anytime with the &#9835; key</p>
+  </div>
+  <button class="boot-skip" id="boot-skip" type="button">Skip &#9656;</button>
+</div>

@@ -1,0 +1,21 @@
+{%- assign t = site.data.projects | where: "id", "tandem" | first -%}
+<section class="program program-tandem" id="prog-tandem" data-prog="tandem" data-label="TANDEM" data-count="channel">
+  <div class="tandem-stage" data-clips data-captions="Run a program on the arm|Move arms together|Your AI partner suggests the next step|Jog with the on-screen joystick">
+    {% assign clips = "run-program,move-together,ai-suggestion,jog-joystick" | split: "," %}
+    {% for c in clips %}<img class="clip{% if forloop.first %} on{% endif %}" data-src="{{ '/assets/pendant/clips/' | append: c | append: '.gif' | relative_url }}" src="{{ '/assets/pendant/clips/' | append: c | append: '.jpg' | relative_url }}" data-still="{{ '/assets/pendant/clips/' | append: c | append: '.jpg' | relative_url }}" alt="Tandem demo: {{ c | replace: '-', ' ' }}">{% endfor %}
+    <div class="tandem-caption" data-caption>Run a program on the arm</div>
+    <div class="tandem-dots" data-dots>{% for c in clips %}<button type="button" aria-label="Clip {{ forloop.index }}"{% if forloop.first %} class="on"{% endif %}></button>{% endfor %}</div>
+  </div>
+  <div class="tandem-info">
+    <img class="tandem-logo" src="{{ '/assets/pendant/tandem-logo.png' | relative_url }}" alt="">
+    <div>
+      <h2>Tandem <small>{{ t.context }} · {{ t.year }}</small></h2>
+      <p class="tandem-tag">Program cobots, <em>together.</em></p>
+      <p>{{ t.description }}</p>
+    </div>
+  </div>
+  <div class="channel-actions">
+    <a class="aqua-btn grey" href="#home" data-jog><i class="fas fa-chevron-left"></i> Menu</a>
+    <a class="aqua-btn" href="{{ t.url | default: 'https://riseatlsu.github.io/Tandem/' }}" target="_blank" rel="noopener" data-jog>Start <i class="fas fa-play"></i></a>
+  </div>
+</section>

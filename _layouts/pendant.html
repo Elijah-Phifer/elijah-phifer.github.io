@@ -1,0 +1,116 @@
+{%- assign p = site.data.profile -%}
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ p.primary_name }}{% if page.title %} · {{ page.title }}{% endif %}</title>
+  <meta name="description" content="{{ p.short_bio | strip_html | truncatewords: 40 | strip }}">
+  <meta name="theme-color" content="#5ab8f5">
+  <script>
+    /* Pick day/night before first paint so there's no flash. "auto" follows the system setting. */
+    (function () {
+      var pref = localStorage.getItem("ep-theme") || "auto";
+      var night = pref === "night" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = night ? "night" : "day";
+      document.documentElement.dataset.themePref = pref;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.1/css/academicons.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="{{ '/assets/pendant/pendant.css' | relative_url }}">
+</head>
+<body>
+  <!-- The Aero sky behind the device -->
+  <div class="scene" aria-hidden="true">
+    <div class="rays"></div>
+    <div class="stars"></div>
+    <div class="moon"></div>
+    <div class="bubbles">{% for i in (1..14) %}<span></span>{% endfor %}</div>
+    <div class="hill"><div class="hill-back"></div><div class="hill-front"></div></div>
+  </div>
+
+  <main class="pendant" id="pendant">
+    <div class="grip grip-l" aria-hidden="true"></div>
+    <div class="grip grip-r" aria-hidden="true"></div>
+    <svg class="cable" aria-hidden="true" viewBox="0 0 300 400" preserveAspectRatio="none"><path d="M40 0 C 40 140, 260 140, 250 400"/></svg>
+
+    <!-- Top strip: model plate + indicator LEDs -->
+    <header class="hw-top">
+      <div class="plate"><span class="plate-brand">EP·PAD</span><span class="plate-model">TEACH PENDANT · MODEL {{ 'now' | date: '%y' }}</span></div>
+      <div class="leds" role="group" aria-label="Status lights">
+        <span class="led" data-led="pwr"><i></i>PWR</span>
+        <span class="led" data-led="run"><i></i>RUN</span>
+        <span class="led" data-led="music"><i></i>MUSIC</span>
+        <span class="led" data-led="stop"><i></i>STOP</span>
+      </div>
+    </header>
+
+    <!-- Left: E-stop, theme, sound -->
+    <aside class="hw-left">
+      <button class="estop" id="estop" type="button" aria-pressed="false" title="Emergency stop: pauses all motion and sound">
+        <span class="estop-collar"><span class="estop-cap"></span></span>
+        <span class="hw-label">E-STOP</span>
+      </button>
+      <div class="hw-keys-small">
+        <button class="key round" id="key-theme" type="button" title="Day / night / automatic"><i class="fas fa-circle-half-stroke"></i><span class="hw-label" id="theme-label">AUTO</span></button>
+        <button class="key round" id="key-music" type="button" aria-pressed="true" title="Background music on/off (M)"><i class="fas fa-music"></i><span class="hw-label">MUSIC</span></button>
+        <button class="key round" id="key-sfx" type="button" aria-pressed="true" title="Button sounds on/off"><i class="fas fa-volume-low"></i><span class="hw-label">CLICKS</span></button>
+      </div>
+      <div class="grille" aria-hidden="true">{% for i in (1..24) %}<i></i>{% endfor %}</div>
+    </aside>
+
+    <!-- The screen -->
+    <section class="bezel">
+      <div class="screen" id="screen">
+        <div class="statusbar">
+          <span class="sb-state"><i class="sb-dot"></i><b id="sb-state">READY</b></span>
+          <span class="sb-prog">PROG&nbsp;<b id="sb-prog">HOME</b></span>
+          <span class="sb-title">{{ p.primary_name }}</span>
+          <span class="sb-count" id="sb-count"></span>
+          <span class="sb-eq" id="sb-eq" title="Music"><i></i><i></i><i></i><i></i></span>
+          <span class="sb-clock" id="sb-clock">--:--</span>
+        </div>
+        <div class="programs" id="programs">
+          {{ content }}
+        </div>
+        <div class="estop-banner" aria-live="assertive"><b>EMERGENCY STOP</b> · motion and sound halted · press the red button again to release</div>
+        {% include pendant/boot.html %}
+        <div class="glare" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- Right: jog keys + dial -->
+    <aside class="hw-right">
+      <div class="jog" role="group" aria-label="Jog keys">
+        <button class="key jog-key" data-jog="up" type="button" title="Jog up (↑)"><i class="fas fa-caret-up"></i><span>+Y</span></button>
+        <button class="key jog-key" data-jog="left" type="button" title="Jog left (←)"><i class="fas fa-caret-left"></i><span>−X</span></button>
+        <button class="key jog-ok" data-jog="ok" type="button" title="Open (Enter)">OK</button>
+        <button class="key jog-key" data-jog="right" type="button" title="Jog right (→)"><i class="fas fa-caret-right"></i><span>+X</span></button>
+        <button class="key jog-key" data-jog="down" type="button" title="Jog down (↓)"><i class="fas fa-caret-down"></i><span>−Y</span></button>
+      </div>
+      <div class="dial-wrap">
+        <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Scroll dial: drag, scroll or use Page Up/Down" aria-valuenow="0"><i></i></div>
+        <span class="hw-label">SCROLL</span>
+      </div>
+      <button class="key back-key" id="key-back" type="button" title="Back to menu (Esc)"><i class="fas fa-rotate-left"></i><span class="hw-label">MENU</span></button>
+    </aside>
+
+    <!-- Softkeys under the screen: one per program -->
+    <nav class="softkeys" aria-label="Programs">
+      <a class="softkey" href="#home" data-prog="home"><i class="fas fa-house"></i><span>Home</span></a>
+      <a class="softkey" href="#about" data-prog="about"><i class="fas fa-user"></i><span>About</span></a>
+      <a class="softkey" href="#publications" data-prog="publications"><i class="fas fa-file-lines"></i><span>Papers</span></a>
+      <a class="softkey" href="#events" data-prog="events"><i class="fas fa-images"></i><span>Events</span></a>
+      <a class="softkey" href="#projects" data-prog="projects"><i class="fas fa-cubes"></i><span>Projects</span></a>
+      <a class="softkey" href="#cv" data-prog="cv"><i class="fas fa-id-card"></i><span>CV</span></a>
+    </nav>
+  </main>
+
+  <script src="{{ '/assets/pendant/sound.js' | relative_url }}"></script>
+  <script src="{{ '/assets/pendant/pendant.js' | relative_url }}"></script>
+</body>
+</html>

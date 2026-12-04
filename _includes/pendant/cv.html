@@ -1,0 +1,11 @@
+{%- assign cv = site.data.profile.cv_link | relative_url -%}
+<section class="program program-cv" id="prog-cv" data-prog="cv" data-label="CV" data-count="PDF">
+  <div class="cv-bar">
+    <h2>Curriculum Vitae</h2>
+    <div>
+      <a class="aqua-btn small" href="{{ cv }}" download data-jog><i class="fas fa-download"></i> Download</a>
+      <a class="aqua-btn small grey" href="{{ cv }}" target="_blank" rel="noopener" data-jog><i class="fas fa-up-right-from-square"></i> Open</a>
+    </div>
+  </div>
+  <div class="cv-frame"><iframe title="CV" data-src="{{ cv }}#view=FitH" loading="lazy"></iframe></div>
+</section>

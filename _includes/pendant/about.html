@@ -1,0 +1,41 @@
+{%- assign p = site.data.profile -%}
+{%- assign news = site.news | sort: "date" | reverse -%}
+<section class="program program-about" id="prog-about" data-prog="about" data-label="ABOUT" data-count="{{ news | size }} news">
+  <div class="about-grid">
+    <div class="glass card id-card" data-jog>
+      <div class="portrait" style="background-image:url('{{ p.portrait_url | relative_url }}')" role="img" aria-label="{{ p.portrait_caption }}"></div>
+      <h1>{{ p.primary_name }}</h1>
+      <ul class="positions">{% for pos in p.positions %}<li>{% if pos.logo %}<img src="{{ pos.logo | relative_url }}" alt="">{% endif %}<span>{{ pos.name }}</span></li>{% endfor %}</ul>
+      <div class="links">
+        <a class="icon-btn" href="mailto:{{ p.email }}" title="Email"><i class="fas fa-envelope"></i></a>
+        {% if p.gscholar %}<a class="icon-btn" href="https://scholar.google.com/citations?user={{ p.gscholar }}" target="_blank" rel="noopener" title="Google Scholar"><i class="ai ai-google-scholar"></i></a>{% endif %}
+        {% if p.github %}<a class="icon-btn" href="https://github.com/{{ p.github }}" target="_blank" rel="noopener" title="GitHub"><i class="fab fa-github"></i></a>{% endif %}
+        {% if p.linkedin %}<a class="icon-btn" href="https://www.linkedin.com/in/{{ p.linkedin }}" target="_blank" rel="noopener" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>{% endif %}
+        <a class="icon-btn" href="#cv" title="CV"><i class="fas fa-id-card"></i></a>
+      </div>
+    </div>
+    <div class="about-main">
+      <div class="glass card bio" data-jog>{{ p.short_bio }}</div>
+      <div class="glass card" data-jog>
+        <h3><i class="fas fa-satellite-dish"></i> News</h3>
+        <ul class="news">{% for n in news limit: 8 %}<li><time>{{ n.date | date: "%b %Y" }}</time><span>{{ n.title }}</span></li>{% endfor %}</ul>
+      </div>
+      <div class="two">
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-graduation-cap"></i> Education</h3>
+          {% for e in p.education %}<div class="org">{% if e.logo %}<img src="{{ e.logo | relative_url }}" alt="">{% endif %}<div><b>{{ e.name }}</b><span>{{ e.position }}</span><time>{{ e.date }}</time></div></div>{% endfor %}
+        </div>
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-flask"></i> Experience</h3>
+          {% for e in p.experience %}<div class="org">{% if e.logo %}<img src="{{ e.logo | relative_url }}" alt="">{% endif %}<div><b>{{ e.name }}</b><span>{{ e.position }}</span><time>{{ e.date }}</time></div></div>{% endfor %}
+        </div>
+      </div>
+      {% if p.awards %}
+      <div class="glass card" data-jog>
+        <h3><i class="fas fa-trophy"></i> Awards</h3>
+        <ul class="awards">{% for a in p.awards %}<li><time>{{ a.date }}</time><span>{{ a.name }}</span></li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>

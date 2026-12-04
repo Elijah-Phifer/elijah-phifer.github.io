@@ -1,0 +1,21 @@
+<section class="program program-projects" id="prog-projects" data-prog="projects" data-label="PROJECTS" data-count="{{ site.data.projects | size }} projects">
+  <div class="list-head"><h2>Projects</h2><p>Things I've built, from robot programming tools to 3D-printed hands.</p></div>
+  <div class="project-grid">
+    {% for pr in site.data.projects %}
+    {% if pr.id == "tandem" %}
+    <a class="glass card project featured" href="#tandem" data-jog>
+      <img class="project-shot" src="{{ '/assets/pendant/clips/move-together.jpg' | relative_url }}" alt="">
+      <div><span class="tag">Featured channel</span><h3>{{ pr.name }}</h3><p class="ctx">{{ pr.context }}{% if pr.year %} · {{ pr.year }}{% endif %}</p><p>{{ pr.description }}</p><span class="pill">Open channel <i class="fas fa-chevron-right"></i></span></div>
+    </a>
+    {% else %}
+    <div class="glass card project" data-jog tabindex="-1">
+      <div class="project-icon" data-seed="{{ pr.id }}"><span>{{ pr.name | strip_html | slice: 0 }}</span></div>
+      <h3>{{ pr.name }}</h3>
+      <p class="ctx">{{ pr.context }}{% if pr.context and pr.year %} · {% endif %}{{ pr.year }}</p>
+      {% if pr.description %}<p>{{ pr.description }}</p>{% endif %}
+      {% if pr.url %}<a class="pill" href="{{ pr.url }}" target="_blank" rel="noopener">{{ pr.url_label | default: "Visit" }} <i class="fas fa-arrow-up-right-from-square"></i></a>{% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</section>

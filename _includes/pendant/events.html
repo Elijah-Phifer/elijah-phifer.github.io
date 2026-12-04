@@ -1,0 +1,20 @@
+<section class="program program-events" id="prog-events" data-prog="events" data-label="EVENTS" data-count="{{ site.data.events | size }} events">
+  <div class="list-head"><h2>Events</h2><p>Talks, conferences and outreach, with photos.</p></div>
+  {% if site.data.events.size == 0 %}
+  <div class="glass card empty" data-jog><i class="fas fa-camera-retro"></i><p>No events yet. Check back soon!</p></div>
+  {% endif %}
+  {% for e in site.data.events %}
+  <article class="glass card event" id="{{ e.id }}" data-jog tabindex="-1">
+    <h3>{{ e.title }}</h3>
+    <p class="meta"><i class="far fa-calendar"></i> {{ e.date }}{% if e.location %} · <i class="fas fa-location-dot"></i> {{ e.location }}{% endif %}</p>
+    {% if e.description %}<div class="desc">{{ e.description }}</div>{% endif %}
+    <p class="ev-links">
+      {% if e.linkedin %}<a class="pill" href="{{ e.linkedin }}" target="_blank" rel="noopener"><i class="fab fa-linkedin-in"></i> LinkedIn post</a>{% endif %}
+      {% for l in e.links %}<a class="pill" href="{{ l.url }}" target="_blank" rel="noopener"><i class="fas fa-link"></i> {{ l.label }}</a>{% endfor %}
+    </p>
+    {% if e.photos.size > 0 %}
+    <div class="gallery">{% for ph in e.photos %}<a href="{{ ph.src | relative_url }}" target="_blank" title="{{ ph.caption | strip_html }}"><img loading="lazy" src="{{ ph.thumb | relative_url }}" alt="{{ ph.caption | default: e.title | strip_html }}"></a>{% endfor %}</div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>

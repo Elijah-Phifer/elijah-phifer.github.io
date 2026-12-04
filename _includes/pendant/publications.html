@@ -1,0 +1,29 @@
+{%- assign by_year = site.publications | sort: "date" | reverse | group_by_exp: "item", "item.date | date: '%Y'" -%}
+<section class="program program-pubs" id="prog-publications" data-prog="publications" data-label="PAPERS" data-count="{{ site.publications | size }} papers">
+  <div class="list-head"><h2>Publications</h2><p><span class="author-me">Bold</span> = me · # corresponding author</p></div>
+  {% for year in by_year %}
+  <h3 class="year-tab">{{ year.name }}</h3>
+  <ol class="pubs">
+    {% for item in year.items %}
+    <li class="glass pub" id="{{ item.slug }}" data-jog tabindex="-1">
+      <div class="pub-title">{{ item.title }}</div>
+      <div class="pub-authors">
+        {%- for a in item.authors -%}
+          {%- assign key = a | remove: "#" -%}
+          {%- assign info = site.data.authors[key] -%}
+          {%- capture nm -%}{% if info %}{{ info.name }}{% else %}{{ key }}{% endif %}{% if a contains "#" %}<sup>#</sup>{% endif %}{%- endcapture -%}
+          {%- if info.bold -%}<span class="author-me">{{ nm }}</span>{%- elsif info.url -%}<a href="{{ info.url }}" target="_blank" rel="noopener">{{ nm }}</a>{%- else -%}{{ nm }}{%- endif -%}{% unless forloop.last %}, {% endunless %}
+        {%- endfor -%}
+      </div>
+      <div class="pub-venue">{{ item.pub_pre }}<i>{{ item.pub }}</i>{{ item.pub_post }}{{ item.pub_last }}</div>
+      {% if item.links or item.abstract %}
+      <div class="pub-links">
+        {% for l in item.links %}<a class="pill" href="{{ l[1] }}" target="_blank" rel="noopener">{{ l[0] }}</a>{% endfor %}
+        {% if item.abstract %}<details><summary class="pill">Abstract</summary><p>{{ item.abstract }}</p></details>{% endif %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% endfor %}
+</section>

@@ -1,0 +1,84 @@
+{%- assign p = site.data.profile -%}
+{%- assign pubs = site.publications | sort: "date" | reverse -%}
+{%- assign latest_event = site.data.events | first -%}
+<section class="program program-home" id="prog-home" data-prog="home" data-label="HOME" data-count="9 channels">
+  <div class="channels">
+    <a class="channel ch-tandem" href="#tandem" data-jog data-label="Tandem">
+      <div class="ch-clips" data-clips>
+        {% assign clips = "run-program,move-together,ai-suggestion,jog-joystick" | split: "," %}
+        {% for c in clips %}<img class="clip{% if forloop.first %} on{% endif %}" data-src="{{ '/assets/pendant/clips/' | append: c | append: '.gif' | relative_url }}" src="{{ '/assets/pendant/clips/' | append: c | append: '.jpg' | relative_url }}" data-still="{{ '/assets/pendant/clips/' | append: c | append: '.jpg' | relative_url }}" alt="">{% endfor %}
+      </div>
+      <div class="ch-tandem-shade"></div>
+      <div class="ch-tandem-label">
+        <img src="{{ '/assets/pendant/tandem-logo.png' | relative_url }}" alt="">
+        <div><b>Tandem</b><small>Program cobots, together.</small></div>
+      </div>
+      <span class="ch-live"><i></i>LIVE DEMO</span>
+    </a>
+
+    <a class="channel ch-about" href="#about" data-jog data-label="About me">
+      <div class="ch-portrait" style="background-image:url('{{ p.portrait_url | relative_url }}')"></div>
+      <div class="ch-caption"><b>{{ p.primary_name }}</b><small>PhD student · HRI</small></div>
+    </a>
+
+    <a class="channel ch-pubs" href="#publications" data-jog data-label="Publications">
+      <div class="ch-papers"><i></i><i></i><i></i></div>
+      <div class="ch-caption"><b>{{ site.publications | size }} papers</b><small class="ticker"><span>{{ pubs.first.title | strip_html }}</span></small></div>
+    </a>
+
+    <a class="channel ch-events" href="#events" data-jog data-label="Events">
+      {% if latest_event and latest_event.cover %}
+      <div class="ch-photo" style="background-image:url('{{ latest_event.cover.thumb | relative_url }}')"></div>
+      <div class="ch-caption on-photo"><b>Events</b><small>{{ latest_event.title | strip_html }}</small></div>
+      {% else %}
+      <div class="ch-icon"><i class="fas fa-camera-retro"></i></div>
+      <div class="ch-caption"><b>Events</b><small>photos &amp; talks</small></div>
+      {% endif %}
+    </a>
+
+    <a class="channel ch-projects" href="#projects" data-jog data-label="Projects">
+      <div class="ch-blocks"><i></i><i></i><i></i><i></i></div>
+      <div class="ch-caption"><b>Projects</b><small>{{ site.data.projects | size }} builds</small></div>
+    </a>
+
+    <a class="channel ch-cv" href="#cv" data-jog data-label="CV">
+      <div class="ch-doc"><span>CV</span><i></i><i></i><i></i><i></i></div>
+      <div class="ch-caption"><b>Curriculum Vitae</b><small>view &amp; download</small></div>
+    </a>
+
+    {% if p.gscholar %}
+    <a class="channel ch-ext ch-scholar" href="https://scholar.google.com/citations?user={{ p.gscholar }}" target="_blank" rel="noopener" data-jog data-label="Google Scholar">
+      <div class="ch-icon"><i class="ai ai-google-scholar"></i></div>
+      <div class="ch-caption"><b>Scholar</b><small>citations <i class="fas fa-arrow-up-right-from-square"></i></small></div>
+    </a>
+    {% endif %}
+    {% if p.github %}
+    <a class="channel ch-ext ch-github" href="https://github.com/{{ p.github }}" target="_blank" rel="noopener" data-jog data-label="GitHub">
+      <div class="ch-icon"><i class="fab fa-github"></i></div>
+      <div class="ch-caption"><b>GitHub</b><small>@{{ p.github }} <i class="fas fa-arrow-up-right-from-square"></i></small></div>
+    </a>
+    {% endif %}
+    {% if p.linkedin %}
+    <a class="channel ch-ext ch-linkedin" href="https://www.linkedin.com/in/{{ p.linkedin }}" target="_blank" rel="noopener" data-jog data-label="LinkedIn">
+      <div class="ch-icon"><i class="fab fa-linkedin-in"></i></div>
+      <div class="ch-caption"><b>LinkedIn</b><small>posts &amp; updates <i class="fas fa-arrow-up-right-from-square"></i></small></div>
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="menubar">
+    <button class="menubar-btn" type="button" id="help-btn" title="Controls" data-jog><i class="fas fa-question"></i></button>
+    <div class="menubar-clock"><b id="menu-time">--:--</b><span id="menu-date"></span></div>
+    <a class="menubar-btn" href="mailto:{{ p.email }}" title="Email me" data-jog><i class="fas fa-envelope"></i></a>
+  </div>
+  <div class="help" id="help" hidden>
+    <h3>Pendant controls</h3>
+    <ul>
+      <li><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or the jog keys: move between items</li>
+      <li><kbd>Enter</kbd> / <b>OK</b>: open · <kbd>Esc</kbd> / <b>MENU</b>: back to channels</li>
+      <li>Scroll dial: drag it, or scroll the mouse wheel over it</li>
+      <li><kbd>M</kbd> / &#9835; key: music on/off · red <b>E-STOP</b>: pause everything</li>
+    </ul>
+    <button class="pill" type="button" id="help-close">Got it</button>
+  </div>
+</section>
