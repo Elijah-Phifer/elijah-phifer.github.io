@@ -58,7 +58,15 @@
       <div class="ch-caption"><b>GitHub</b><small>@{{ p.github }} <i class="fas fa-arrow-up-right-from-square"></i></small></div>
     </a>
     {% endif %}
-    {% if p.linkedin %}
+    {% assign posts = site.data.posts %}
+    {% if posts and posts.size > 0 %}
+    {% assign lp = posts | first %}
+    <a class="channel ch-feed" href="#feed" data-jog data-label="LinkedIn feed">
+      <div class="ch-feed-top"><i class="fab fa-linkedin-in"></i><span>Latest post</span><em class="ch-new" data-new="{{ lp.date }}" hidden>NEW</em></div>
+      <div class="ch-feed-bubble">{{ lp.excerpt }}</div>
+      <div class="ch-caption"><b>LinkedIn</b><small>{{ lp.date_long }} · {{ posts | size }} post{% if posts.size != 1 %}s{% endif %}</small></div>
+    </a>
+    {% elsif p.linkedin %}
     <a class="channel ch-ext ch-linkedin" href="https://www.linkedin.com/in/{{ p.linkedin }}" target="_blank" rel="noopener" data-jog data-label="LinkedIn">
       <div class="ch-icon"><i class="fab fa-linkedin-in"></i></div>
       <div class="ch-caption"><b>LinkedIn</b><small>posts &amp; updates <i class="fas fa-arrow-up-right-from-square"></i></small></div>

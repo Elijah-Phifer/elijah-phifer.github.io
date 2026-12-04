@@ -1,0 +1,29 @@
+{%- assign p = site.data.profile -%}
+{%- assign posts = site.data.posts -%}
+<section class="program program-feed" id="prog-feed" data-prog="feed" data-label="LINKEDIN" data-count="{{ posts | size }} posts">
+  <div class="list-head">
+    <h2><i class="fab fa-linkedin"></i> LinkedIn</h2>
+    <p>Recent posts and updates.</p>
+    {% if p.linkedin %}<a class="aqua-btn small feed-follow" href="https://www.linkedin.com/in/{{ p.linkedin }}" target="_blank" rel="noopener" data-jog><i class="fab fa-linkedin-in"></i> View profile</a>{% endif %}
+  </div>
+  {% if posts == nil or posts.size == 0 %}
+  <div class="glass card empty" data-jog><i class="fab fa-linkedin-in"></i><p>No posts yet.</p></div>
+  {% endif %}
+  {% for post in posts %}
+  <article class="glass card post" data-jog tabindex="-1">
+    <header class="post-head">
+      {% if post.by %}
+      <span class="post-avatar other"><i class="fas fa-retweet"></i></span>
+      <div><b>{{ post.by }}</b><small>posted about my work · {{ post.date_long }}</small></div>
+      {% else %}
+      <span class="post-avatar" style="background-image:url('{{ p.portrait_url | relative_url }}')"></span>
+      <div><b>{{ p.primary_name }}</b><small>{{ post.date_long }}</small></div>
+      {% endif %}
+      <i class="fab fa-linkedin post-brand"></i>
+    </header>
+    <div class="post-text">{{ post.text }}</div>
+    {% if post.image %}<img class="post-img" loading="lazy" src="{{ post.image | relative_url }}" alt="">{% endif %}
+    <footer><a class="pill" href="{{ post.url }}" target="_blank" rel="noopener"><i class="fab fa-linkedin-in"></i> View on LinkedIn <i class="fas fa-arrow-up-right-from-square"></i></a></footer>
+  </article>
+  {% endfor %}
+</section>

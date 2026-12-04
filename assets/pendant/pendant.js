@@ -304,6 +304,12 @@
   $("#boot-skip").addEventListener("click", function () { finishBoot(false); });
   boot.addEventListener("click", function (e) { if (!$("#boot-start").hidden && e.target === boot) finishBoot(true); });
 
+  // ---- LinkedIn channel: "NEW" badge for posts from the last two weeks --------------------------
+  $$("[data-new]").forEach(function (el) {
+    var t = Date.parse(el.dataset.new + "T12:00:00");
+    if (t && Date.now() - t < 14 * 864e5) el.hidden = false;
+  });
+
   // ---- Go ------------------------------------------------------------------------------------
   route();
   if (!sessionStorage.getItem("ep-booted")) runBoot();
