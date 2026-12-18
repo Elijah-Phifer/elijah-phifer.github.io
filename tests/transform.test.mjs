@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapPublication, mapNews, mapProject, mapMedia, mapProfile, parseAuthors, shown, siteSort, slugify } from "../scripts/lib/transform.mjs";
+import { mapPublication, mapNews, mapProject, mapMedia, mapProfile, parseAuthors, shown, onCv, siteSort, slugify } from "../scripts/lib/transform.mjs";
 import { rt, title, text, select, num, url, check, date, multi, page, heading, para, table, row, block } from "./helpers.mjs";
 
 test("authors: me in bold, corresponding mark, co-author links", () => {
@@ -91,6 +91,50 @@ test("profile page: details table, sections, co-authors", async () => {
   assert.deepEqual(p.positions, [{ name: "Research Assistant", logo: "/assets/images/badges/tiger_logo.png" }]);
   assert.equal(p.education[0].logo, "/assets/images/badges/lion_logo.png");
   assert.equal(p.experience[0].position, "Intern");
-  assert.deepEqual(p.awards, [{ date: "2026", name: "Best Paper" }]);
+  assert.deepEqual(p.awards, [{ date: "2026", name: "Best Paper", onCv: true }]);
   assert.deepEqual(p.coauthors, { "April Wright": "https://example.org/a" });
+});
+
+test("profile page: CV sections, line breaks in Details, awards kept off the CV", async () => {
+  const blocks = [
+    heading("Details"),
+    table(row("Field", "Value"), row("Name", "Elijah Phifer"), row("CV name", "Elijah Phifer II"), row("Location", "Baton Rouge"), row("Website", "https://elijahphifer.com/")),
+    heading("Research interests"),
+    para("Robots and people."),
+    heading("Education"),
+    table(row("School", "Degree", "Dates", "Details", "Logo"), block("table_row", { cells: [[rt("SELU")], [rt("BS, CS")], [rt("2021 - 2025")], [rt("Major:", { bold: true }), rt(" CS\nMinor: Math")], [rt("SELU")]] })),
+    heading("Research experience"),
+    table(row("Role", "Place", "Dates", "Details", "Logo"), row("Intern", "US Naval Research Laboratory (on leave)", "2024 - Present", "One\nTwo", "NRL")),
+    heading("Talks and presentations"),
+    table(row("Role", "Details"), block("table_row", { cells: [[rt("Presenter")], [rt("Evolution 2025", { italic: true }), rt(", 2025")]] })),
+    heading("Skills"),
+    table(row("Skill", "Details"), row("Languages", "Python, R")),
+    heading("Awards"),
+    table(row("Year", "Award", "On CV"), row("2026", "Best Paper", ""), row("2024", "Club", "no")),
+    heading("References"),
+    para("Available upon request."),
+  ];
+  const p = await mapProfile(blocks, null);
+  assert.equal(p.cvName, "Elijah Phifer II");
+  assert.equal(p.website, "elijahphifer.com");
+  assert.equal(p.interestsHtml, "Robots and people.");
+  assert.equal(p.education[0].position, "BS, CS");
+  assert.deepEqual(p.education[0].details, ["<strong>Major:</strong> CS", "Minor: Math"]);
+  assert.deepEqual(p.research[0].details, ["One", "Two"]);
+  assert.equal(p.experience[0].name, "US Naval Research Laboratory");
+  assert.equal(p.experience[0].position, "Intern");
+  assert.deepEqual(p.talks, [{ label: "Presenter", detailsHtml: "<em>Evolution 2025</em>, 2025" }]);
+  assert.deepEqual(p.skills, [{ label: "Languages", detailsHtml: "Python, R" }]);
+  assert.deepEqual(p.awards.map((a) => a.onCv), [true, false]);
+  assert.equal(p.referencesHtml, "Available upon request.");
+});
+
+test("co-author links match with or without middle initials", () => {
+  const a = parseAuthors("April M. Wright", { "April Wright": "https://example.org/a" });
+  assert.equal(a[0].url, "https://example.org/a");
+});
+
+test("Show on CV is read on its own", () => {
+  assert.equal(onCv(page({ "Show on CV": check(true), "Show on site": check(false) })), true);
+  assert.equal(onCv(page({ "Show on CV": check(false) })), false);
 });

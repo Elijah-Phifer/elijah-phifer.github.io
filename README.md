@@ -1,12 +1,14 @@
 # elijahphifer.com
 
-My personal site. The words and lists live in Notion, and GitHub Actions rebuilds the site every night (and whenever I push or press **Run workflow**). The teach-pendant look from the old Jekyll site is kept as is.
+My personal site. The words and lists live in Notion, and GitHub Actions rebuilds the site every night (and whenever I push or press **Run workflow**). It's one page with a day sky in light mode and the night sky in dark mode, plus my CV at `/cv` and as a PDF, both built from the same Notion data.
 
 ## Where things come from
 
 | On the site | Edit it in |
 | --- | --- |
-| Bio, links, positions, education, experience, awards, photo, CV | Notion › Website › **Profile** |
+| Bio, links, positions, education, experience, awards, photo | Notion › Website › **Profile** |
+| CV sections (research interests, education, research, teaching, industry, awards, talks, service, leadership, skills, references) | Notion › Website › **Profile**, one heading per section. Awards with **On CV** unticked stay off the CV |
+| Papers on the CV | Notion › Website › **Publications**, rows with **Show on CV** ticked |
 | News on the About screen | Notion › Website › **News** |
 | Papers | Notion › Website › **Publications** |
 | Project cards and the Tandem channel text | Notion › Website › **Projects** |
@@ -18,6 +20,14 @@ My personal site. The words and lists live in Notion, and GitHub Actions rebuild
 A row shows up only when **Show on site** is ticked. **Order** puts rows first (1, 2, 3…); rows without a number follow, newest first.
 
 If Notion can't be read, or comes back with no papers, the nightly run stops and the live site stays as it was.
+
+## Light and dark
+
+The site is light from 7 AM to 7 PM in the visitor's own time and dark the rest of the day. The sun/moon button switches it, and that choice lasts until the next 7 AM or 7 PM.
+
+## The CV
+
+`npm run cv` writes `cv/build/cv.tex` from the Notion data and compiles it with XeLaTeX into `public/assets/images/etc/Elijah_Phifer_CV.pdf`, using the Wilson Resume layout in `cv/structure.tex` and the Erewhon fonts in `cv/fonts/`. The nightly run installs TeX Live first, so the PDF always matches the site. Papers still under review show as "Phifer, E., et al." The `/cv` page is the same CV in HTML, styled to match the PDF.
 
 ## One-time setup
 
@@ -44,10 +54,12 @@ Until step 3 is done, builds use the snapshot saved in `src/data/site.json`.
 npm install
 npm run sync      # pulls from Notion if NOTION_TOKEN is set, otherwise keeps the snapshot
 npm run dev       # http://localhost:4321
+npm run cv        # builds the CV PDF (needs XeLaTeX)
 npm test          # unit tests plus a full sync against a fake Notion workspace
 npm run build     # static site in dist/
 ```
 
 - `scripts/sync.mjs` reads Notion and the feeds and writes `src/data/site.json`. Notion images and files are downloaded into `public/media/` because Notion's own file links expire after an hour.
-- `src/components/` holds one file per screen of the pendant; `public/assets/pendant/` holds the original styles, sounds and scripts.
+- `src/components/` holds one file per section of the page; `public/assets/site/` holds the styles, scripts (theme, sounds, boot screen) and CV fonts.
+- `npm run cv` needs XeLaTeX (`texlive-xetex texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern` on Ubuntu).
 - Old addresses (`/publications.html`, `/events.html`, `/showcase.html`, and paper links like `/#rose26-walking-packages`) still work.

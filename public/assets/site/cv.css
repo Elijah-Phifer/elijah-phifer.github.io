@@ -1,0 +1,44 @@
+/* The /cv page: a letter-size sheet set like the LaTeX CV (Wilson Resume template, Erewhon 10pt, slate blue headings). */
+@font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-BoldItalic.otf") format("opentype"); font-weight: 700; font-style: italic; font-display: swap; }
+
+.cv-main { display: block; width: min(8.5in, calc(100vw - 24px)); }
+.cv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.sheet { --slate: #2b3857; background: #fff; color: #000; padding: 1in; border-radius: 4px; box-shadow: 0 2px 6px rgba(9,45,99,0.12), 0 24px 60px rgba(9,45,99,0.28);
+  font: 400 10pt/1.25 "Erewhon", "Palatino Linotype", Palatino, Georgia, serif; -webkit-font-smoothing: auto; }
+.sheet a { color: #000; text-decoration: none; }
+.sheet a:hover { text-decoration: underline; }
+.sheet b, .sheet strong { font-weight: 700; }
+.cv-name { margin: 0; font-size: 20.74pt; line-height: 1.2; color: var(--slate); font-weight: 700; padding-bottom: 2pt; border-bottom: 0.5mm solid #000; }
+.cv-contact { display: grid; grid-template-columns: 1fr 1fr; margin: 8pt 0 0; }
+.cv-contact dl { display: grid; grid-template-columns: 3cm 1fr; margin: 0; row-gap: 1pt; }
+.cv-contact dt { font-weight: 700; } .cv-contact dd { margin: 0; }
+.cv-sec h2 { margin: 16pt 0 8pt; font-size: 14.4pt; line-height: 1.2; color: var(--slate); font-weight: 700; }
+.cv-sec h3 { margin: 12pt 0 6pt; font-size: 12pt; font-weight: 700; }
+.cv-para p { margin: 0 0 6pt; }
+.cv-edu { display: grid; grid-template-columns: 6cm 1fr; margin: 0 0 8pt; }
+.cv-pub { margin: 0 0 6pt; }
+.cv-award { color: #b30000; font-weight: 700; }
+.cv-award-row { display: grid; grid-template-columns: auto 1fr; column-gap: 1cm; }
+.cv-entry { margin: 0 0 8pt; }
+.cv-entry ul { margin: 2pt 0 0; padding-left: 1.5em; } .cv-entry li { margin: 1pt 0; }
+.cv-entry.inline div { margin-top: 0; }
+.cv-lines > div { margin: 0; }
+
+@media (max-width: 760px) {
+  .sheet { padding: 28px 20px; font-size: 14px; }
+  .cv-name { font-size: 26px; }
+  .cv-contact { grid-template-columns: 1fr; } .cv-contact dl { grid-template-columns: 84px 1fr; }
+  .cv-edu { grid-template-columns: 1fr; } .cv-edu > b { margin-bottom: 2px; }
+  .cv-award-row { grid-template-columns: 1fr; }
+}
+@page { size: letter; margin: 1in; }
+@media print {
+  .cv-actions, .topbar, .scene { display: none !important; }
+  body { background: #fff !important; }
+  main.cv-main { width: auto; padding: 0; margin: 0; }
+  .sheet { padding: 0; box-shadow: none; border-radius: 0; }
+  .cv-sec h2, .cv-sec h3 { break-after: avoid; } .cv-pub, .cv-entry, .cv-edu { break-inside: avoid; }
+}

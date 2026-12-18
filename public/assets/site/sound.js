@@ -4,8 +4,11 @@
 (function () {
   "use strict";
   var ctx = null, master = null, musicBus = null, sfxBus = null;
-  var musicWanted = localStorage.getItem("ep-music") !== "off";
-  var sfxWanted = localStorage.getItem("ep-sfx") !== "off";
+  // Storage can be blocked (private mode, sandboxed frames); sounds still work, the choice just isn't remembered.
+  function getPref(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function setPref(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  var musicWanted = getPref("ep-music") !== "off";
+  var sfxWanted = getPref("ep-sfx") !== "off";
   var halted = false;
   var playing = false;
   var listeners = [];
@@ -199,11 +202,11 @@
     state: function () { return { music: musicWanted, playing: playing, sfx: sfxWanted }; },
     onChange: function (fn) { listeners.push(fn); },
     setMusic: function (on) {
-      musicWanted = on; localStorage.setItem("ep-music", on ? "on" : "off");
+      musicWanted = on; setPref("ep-music", on ? "on" : "off");
       if (on) unlock(); else stopMusic();
       notify();
     },
-    setSfx: function (on) { sfxWanted = on; localStorage.setItem("ep-sfx", on ? "on" : "off"); notify(); },
+    setSfx: function (on) { sfxWanted = on; setPref("ep-sfx", on ? "on" : "off"); notify(); },
     halt: function (on) { halted = on; if (on) stopMusic(true); else unlock(); notify(); },
   };
   window.EPSound = api;

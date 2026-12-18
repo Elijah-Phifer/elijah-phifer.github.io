@@ -27,76 +27,286 @@
     "education": [
       {
         "name": "Louisiana State University",
-        "position": "Department of Computer Science and Engineering, Ph.D. Student",
-        "date": "Aug. 2025 - present",
+        "position": "PhD, Computer Science",
+        "degree": "PhD, Computer Science",
+        "date": "August 2025 - Present",
+        "details": [
+          "Advisor: Dr. Felipe Fronchetti"
+        ],
+        "logo": "/assets/images/badges/tiger_logo.png"
+      },
+      {
+        "name": "Louisiana State University",
+        "position": "MS, Computer Science",
+        "degree": "MS, Computer Science",
+        "date": "Expected Spring 2027",
+        "details": [
+          "Completed concurrently with the PhD"
+        ],
         "logo": "/assets/images/badges/tiger_logo.png"
       },
       {
         "name": "Southeastern Louisiana University",
-        "position": "B.S. in Computer Science, Math Minor, Honors Diploma",
-        "date": "Aug. 2021 - May 2025",
+        "position": "BS, Computer Science; Honors Diploma",
+        "degree": "BS, Computer Science; Honors Diploma",
+        "date": "August 2021 - May 2025",
+        "details": [
+          "<strong>Major:</strong> Computer Science - Scientific",
+          "<strong>Minor:</strong> Mathematics",
+          "<strong>Honors Thesis:</strong> EnlightDen: A Software Solution for Supporting Students Without Established Study Habits (Director: Dr. Ghassan Alkadi)"
+        ],
         "logo": "/assets/images/badges/lion_logo.png"
       }
     ],
     "experience": [
       {
-        "name": "Louisiana State University",
-        "position": "Graduate Assistant at the RISE Lab",
-        "date": "Aug. 2025 - present",
+        "name": "Robotics In Software Engineering (RISE) Lab - Louisiana State University",
+        "position": "Graduate Research Assistant",
+        "date": "August 2025 - Present",
         "logo": "/assets/images/badges/tiger_logo.png"
       },
       {
-        "name": "U.S. Naval Research Laboratory",
-        "position": "Graduate STEM Student Intern",
-        "date": "Aug. 2024 - present",
+        "name": "US Naval Research Laboratory",
+        "position": "Student Intern (STEM Student Employment Program)",
+        "date": "August 2024 - Present",
         "logo": "/assets/images/badges/NRLlogo.png"
       },
       {
-        "name": "Southeastern Louisiana University",
-        "position": "Undergraduate Research Assistant at The Wright Lab",
-        "date": "Jan. 2023 - May 2025",
+        "name": "Wright Lab - Southeastern Louisiana University",
+        "position": "Undergraduate Research Assistant",
+        "date": "January 2023 - May 2025",
         "logo": "/assets/images/badges/lion_logo.png"
       }
     ],
     "awards": [
       {
         "date": "2026",
-        "name": "Best Paper Award, 8th International Workshop on Robotics Software Engineering (RoSE '26), co-located with ICRA"
+        "name": "Best Paper Award, 8th International Workshop on Robotics Software Engineering (RoSE '26), co-located with ICRA",
+        "onCv": true
       },
       {
         "date": "2025",
-        "name": "Outstanding Graduating Senior Award in Computer Science, SELU College of Science and Technology"
+        "name": "Outstanding Graduating Senior Award in Computer Science, SELU College of Science and Technology",
+        "onCv": true
       },
       {
         "date": "2025",
-        "name": "Senior Tutor Leadership Award and Graduating Tutor Award, SELU College of Honors & Excellence"
+        "name": "Senior Tutor Leadership Award and Graduating Tutor Award, SELU College of Honors & Excellence",
+        "onCv": true
       },
       {
         "date": "2025",
-        "name": "Honors Diploma, Southeastern Louisiana University"
+        "name": "Honors Diploma, Southeastern Louisiana University",
+        "onCv": true
       },
       {
         "date": "2024",
-        "name": "Thirteen Club Honors Recognition"
+        "name": "Thirteen Club Honors Recognition",
+        "onCv": false
       },
       {
         "date": "2024",
-        "name": "Thomas F. Higginbotham Scholarship Award"
+        "name": "Thomas F. Higginbotham Scholarship Award",
+        "onCv": true
       },
       {
         "date": "2021 - 2025",
-        "name": "President's List (every semester); Honors Program; TOPS Opportunity Award"
+        "name": "President's List (every semester); Honors Program; TOPS Opportunity Award",
+        "onCv": true
       }
     ],
     "coauthors": {
       "Felipe Fronchetti": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php",
-      "David Wright": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en",
-      "April Wright": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en",
-      "Peter Wagner": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate",
+      "David F. Wright": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en",
+      "April M. Wright": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en",
+      "Peter J. Wagner": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate",
       "Bonnie Achee": "https://www.southeastern.edu/employee/bonnie-achee/"
     },
     "photo": "/assets/images/photos/2FA7E613-1678-4FA6-A7D9-141B42067DCD_1_105_c.jpeg",
-    "cv": "/assets/images/etc/Elijah_Phifer_CV.pdf"
+    "cv": "/assets/images/etc/Elijah_Phifer_CV.pdf",
+    "cvName": "Elijah Phifer II",
+    "website": "elijahphifer.com",
+    "location": "Baton Rouge, Louisiana, USA",
+    "interestsHtml": "Software engineering for robotics, human-robot interaction, and educational technology. My current work looks at how newcomers join robotics open-source communities and how novices learn to program industrial robots, including with AI programming partners.",
+    "research": [
+      {
+        "title": "Graduate Research Assistant",
+        "titleHtml": "Graduate Research Assistant",
+        "place": "Robotics In Software Engineering (RISE) Lab - Louisiana State University",
+        "placeHtml": "Robotics In Software Engineering (RISE) Lab - Louisiana State University",
+        "date": "August 2025 - Present",
+        "details": [
+          "Study newcomer onboarding and project survival in the ROS ecosystem by mining hundreds of GitHub-hosted ROS 2 package repositories and surveying package maintainers.",
+          "Run in-person user studies with an ABB GoFa collaborative robot on how novices learn end-user robot programming, with mixed-methods analysis of logs, surveys, and chat transcripts.",
+          "Study human-AI pair programming for industrial robots using a web-based, block-based programming environment with an embedded LLM partner."
+        ],
+        "logo": "/assets/images/badges/tiger_logo.png"
+      },
+      {
+        "title": "Student Intern (STEM Student Employment Program)",
+        "titleHtml": "Student Intern (STEM Student Employment Program)",
+        "place": "US Naval Research Laboratory (on leave while pursuing PhD at LSU)",
+        "placeHtml": "US Naval Research Laboratory <em>(on leave while pursuing PhD at LSU)</em>",
+        "date": "August 2024 - Present",
+        "details": [
+          "Research on geospatial human-in-the-loop machine learning.",
+          "Helped translate government research into Navy products by building a gRPC server and a Python package that convert image-space data into real-world coordinates, along with data annotation GUIs in Tkinter and PyQt."
+        ],
+        "logo": "/assets/images/badges/NRLlogo.png"
+      },
+      {
+        "title": "Undergraduate Research Assistant",
+        "titleHtml": "Undergraduate Research Assistant",
+        "place": "Wright Lab - Southeastern Louisiana University",
+        "placeHtml": "Wright Lab - Southeastern Louisiana University",
+        "date": "January 2023 - May 2025",
+        "details": [
+          "Statistical paleophylogenetics using simulated phylogenies under the Fossilized Birth-Death process, comparing expected and observed numbers of sampled ancestors.",
+          "Assessed reversible-jump MCMC for Bayesian model selection on small morphological datasets (Cinctans, an extinct echinoderm group) using RevBayes, R, and stochastic simulation."
+        ],
+        "logo": "/assets/images/badges/lion_logo.png"
+      }
+    ],
+    "teaching": [
+      {
+        "title": "Graduate Teaching Assistant, Division of Computer Science & Engineering",
+        "titleHtml": "Graduate Teaching Assistant, Division of Computer Science &amp; Engineering",
+        "place": "Louisiana State University",
+        "placeHtml": "Louisiana State University",
+        "date": "Fall 2025 - Present",
+        "details": [
+          "Software Development (Fall 2025)",
+          "Agile Project Development (Spring 2026)",
+          "Computer Organization and Design (Spring 2026, Fall 2026)"
+        ],
+        "logo": null
+      },
+      {
+        "title": "Teaching Assistant, Department of Computer Science",
+        "titleHtml": "Teaching Assistant, Department of Computer Science",
+        "place": "\"Ignite, Inspire, Energize\" Project with Northshore Technical Community College and LaSTEM, Southeastern Louisiana University",
+        "placeHtml": "<em>&quot;Ignite, Inspire, Energize&quot; Project</em> with Northshore Technical Community College and LaSTEM, Southeastern Louisiana University",
+        "date": "January 2024 - June 2024",
+        "details": [
+          "Produced supplemental videos helping Louisiana high school teachers prepare for the Computer Science Praxis exam; held office hours."
+        ],
+        "logo": null
+      },
+      {
+        "title": "Math and Computer Science Tutor; Student Administrator (2024 - 2025)",
+        "titleHtml": "Math and Computer Science Tutor; Student Administrator (2024 - 2025)",
+        "place": "Tinsley Learning Center - Southeastern Louisiana University",
+        "placeHtml": "Tinsley Learning Center - Southeastern Louisiana University",
+        "date": "January 2023 - May 2025",
+        "details": [
+          "Tutored high school algebra through upper-level courses (Calculus I-III, Numerical Methods, Statistics). CRLA Level II Advanced Certified Tutor.",
+          "As student administrator, ran tutor observations and trainings and organized team events."
+        ],
+        "logo": null
+      }
+    ],
+    "industry": [
+      {
+        "title": "Software Engineering Intern",
+        "titleHtml": "Software Engineering Intern",
+        "place": "AgriSompo",
+        "placeHtml": "AgriSompo",
+        "date": "May 2023 - September 2023",
+        "details": [
+          "Built Databricks applications to monitor and analyze crop insurance data, with automated Python email alerts; designed Power BI dashboards for daily data drops."
+        ],
+        "logo": null
+      }
+    ],
+    "talks": [
+      {
+        "label": "Invited Speaker",
+        "detailsHtml": "&quot;Where a Computer Science Degree Can Take You,&quot; <em>STEM Day, LSU University Laboratory School</em>, 2026"
+      },
+      {
+        "label": "Presenter and Student Panelist",
+        "detailsHtml": "<em>Teacher Leader Summit, Louisiana Department of Education</em>, with the Energize Project, 2026"
+      },
+      {
+        "label": "Poster Presenter",
+        "detailsHtml": "<em>Evolution 2025</em>, Athens, GA, 2025"
+      },
+      {
+        "label": "Presenter",
+        "detailsHtml": "&quot;Creating Tests As A Method of Studying,&quot; <em>Prepare for Success: First Gen Seminar</em>, SELU, 2023"
+      },
+      {
+        "label": "Presenter",
+        "detailsHtml": "&quot;Listy: A Small Business Owner&#39;s Best Friend,&quot; <em>Industry Advisory Board, SELU Department of Computer Science</em>, 2022"
+      }
+    ],
+    "service": [
+      {
+        "label": "Judge",
+        "detailsHtml": "<em>FIRST</em> Tech Challenge, Hammond Qualifier, 2024 and 2026"
+      },
+      {
+        "label": "Co-organizer",
+        "detailsHtml": "hands-on OpenQASM quantum programming lab for LSU Computer Organization and Design (with J. Woodring), 2026"
+      },
+      {
+        "label": "Lead Organizer",
+        "detailsHtml": "Qiskit Fall Fest, QuantumBR at LSU, 2025"
+      },
+      {
+        "label": "STEM Education Volunteer",
+        "detailsHtml": "Northshore Regional Airshow and Northshore STEM Coalition, 2025"
+      },
+      {
+        "label": "Planning Committee Member and Coordinator",
+        "detailsHtml": "Back-to-School Fest, SELU, 2025"
+      },
+      {
+        "label": "Computer Science Student Volunteer",
+        "detailsHtml": "Tangipahoa African American Heritage Museum, 2024"
+      }
+    ],
+    "leadership": [
+      {
+        "label": "Vice President",
+        "detailsHtml": "QuantumBR (quantum computing student organization), Louisiana State University, Fall 2025"
+      },
+      {
+        "label": "Vice President/Secretary",
+        "detailsHtml": "Upsilon Pi Epsilon (UPE), SELU Chapter, 2024 - 2025"
+      },
+      {
+        "label": "Student Ambassador",
+        "detailsHtml": "SELU College of Honors &amp; Excellence, 2024 - 2025"
+      },
+      {
+        "label": "President",
+        "detailsHtml": "Southeastern Vegans (2023 - 2024) and Reconnect sustainability organization (2022 - 2023), SELU"
+      },
+      {
+        "label": "Member",
+        "detailsHtml": "Association for Computing Machinery (ACM), SELU, 2023 - 2025"
+      }
+    ],
+    "skills": [
+      {
+        "label": "Research methods",
+        "detailsHtml": "controlled user studies, surveys, inductive thematic analysis, mining software repositories, survival analysis, Bayesian inference"
+      },
+      {
+        "label": "Languages",
+        "detailsHtml": "Python, R, Java, C/C++/C#, Julia"
+      },
+      {
+        "label": "Tools",
+        "detailsHtml": "Git/GitHub API, pandas, Matplotlib, Tkinter/PyQt, gRPC, Unity, .NET, Power BI, RevBayes"
+      },
+      {
+        "label": "Certifications",
+        "detailsHtml": "CRLA Level II Advanced Certified Tutor (2024); IBM Practical Introduction to Quantum-Safe Cryptography (2023)"
+      }
+    ],
+    "referencesHtml": "Available upon request."
   },
   "news": [
     {
@@ -354,19 +564,19 @@
           "url": null
         },
         {
-          "name": "David Wright",
+          "name": "David F. Wright",
           "corresponding": false,
           "me": false,
           "url": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en"
         },
         {
-          "name": "Peter Wagner",
+          "name": "Peter J. Wagner",
           "corresponding": false,
           "me": false,
           "url": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate"
         },
         {
-          "name": "April Wright",
+          "name": "April M. Wright",
           "corresponding": true,
           "me": false,
           "url": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en"
@@ -517,5 +727,317 @@
   "feeds": {
     "substack": [],
     "youtube": []
-  }
+  },
+  "cv": {
+    "publications": [
+      {
+        "id": "the-walking-packages-a-survival-analysis",
+        "title": "The Walking Packages: A Survival Analysis of ROS Repositories",
+        "titleHtml": "The Walking Packages: A Survival Analysis of ROS Repositories",
+        "slug": "the-walking-packages-a-survival-analysis",
+        "authors": [
+          {
+            "name": "Juliana Freitas",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          },
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "Felipe Fronchetti",
+            "corresponding": false,
+            "me": false,
+            "url": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php"
+          }
+        ],
+        "venueHtml": "8th International Workshop on Robotics Software Engineering (RoSE '26)",
+        "venueDetailsHtml": ", co-located with ICRA 2026, CEUR Workshop Proceedings, vol. 4243, Vienna, Austria, 2026",
+        "year": 2026,
+        "status": "Published",
+        "type": "Workshop",
+        "award": "Best Paper Award",
+        "selected": true,
+        "citations": 1,
+        "order": null,
+        "links": [
+          {
+            "label": "PDF",
+            "url": "https://ceur-ws.org/Vol-4243/paper2.pdf"
+          },
+          {
+            "label": "DOI",
+            "url": "https://doi.org/10.13140/rg.2.2.30054.18249"
+          }
+        ],
+        "abstractHtml": ""
+      },
+      {
+        "id": "are-we-welcome-here-a-preliminary",
+        "title": "Are We Welcome Here? A Preliminary Study of Newcomer Onboarding in the ROS Ecosystem",
+        "titleHtml": "Are We Welcome Here? A Preliminary Study of Newcomer Onboarding in the ROS Ecosystem",
+        "slug": "are-we-welcome-here-a-preliminary",
+        "authors": [
+          {
+            "name": "Juliana Freitas",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          },
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "N. Fairuz",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          },
+          {
+            "name": "Felipe Fronchetti",
+            "corresponding": false,
+            "me": false,
+            "url": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php"
+          }
+        ],
+        "venueHtml": "8th International Workshop on Robotics Software Engineering (RoSE '26)",
+        "venueDetailsHtml": ", co-located with ICRA 2026, CEUR Workshop Proceedings, vol. 4243, Vienna, Austria, 2026",
+        "year": 2026,
+        "status": "Published",
+        "type": "Workshop",
+        "award": "",
+        "selected": true,
+        "citations": 0,
+        "order": null,
+        "links": [
+          {
+            "label": "PDF",
+            "url": "https://ceur-ws.org/Vol-4243/paper8.pdf"
+          },
+          {
+            "label": "DOI",
+            "url": "https://doi.org/10.13140/rg.2.2.16632.40969"
+          }
+        ],
+        "abstractHtml": ""
+      },
+      {
+        "id": "from-manuals-to-conversational-ai-an",
+        "title": "From Manuals to Conversational AI: An Experimental User Study of Learning Resources in End-User Robot Programming",
+        "titleHtml": "From Manuals to Conversational AI: An Experimental User Study of Learning Resources in End-User Robot Programming",
+        "slug": "from-manuals-to-conversational-ai-an",
+        "authors": [
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "et al.",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          }
+        ],
+        "venueHtml": "",
+        "venueDetailsHtml": "",
+        "year": 2026,
+        "status": "Under review",
+        "type": "",
+        "award": "",
+        "selected": false,
+        "citations": null,
+        "order": null,
+        "links": [],
+        "abstractHtml": ""
+      },
+      {
+        "id": "pairstudio-a-preliminary-study-on-human",
+        "title": "pAIrStudio: A Preliminary Study on Human-AI Collaboration in Industrial Robot Programming",
+        "titleHtml": "pAIrStudio: A Preliminary Study on Human-AI Collaboration in Industrial Robot Programming",
+        "slug": "pairstudio-a-preliminary-study-on-human",
+        "authors": [
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "et al.",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          }
+        ],
+        "venueHtml": "",
+        "venueDetailsHtml": "",
+        "year": 2026,
+        "status": "Under review",
+        "type": "Short",
+        "award": "",
+        "selected": false,
+        "citations": null,
+        "order": null,
+        "links": [],
+        "abstractHtml": ""
+      },
+      {
+        "id": "testing-character-evolution-models-in-phylogenetic",
+        "title": "Testing Character Evolution Models in Phylogenetic Paleobiology with Reversible Jump Markov-Chain Monte Carlo",
+        "titleHtml": "Testing Character Evolution Models in Phylogenetic Paleobiology with Reversible Jump Markov-Chain Monte Carlo",
+        "slug": "testing-character-evolution-models-in-phylogenetic",
+        "authors": [
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "David F. Wright",
+            "corresponding": false,
+            "me": false,
+            "url": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en"
+          },
+          {
+            "name": "Peter J. Wagner",
+            "corresponding": false,
+            "me": false,
+            "url": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate"
+          },
+          {
+            "name": "April M. Wright",
+            "corresponding": true,
+            "me": false,
+            "url": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en"
+          }
+        ],
+        "venueHtml": "Paleobiology",
+        "venueDetailsHtml": "",
+        "year": 2024,
+        "status": "Submitted",
+        "type": "Journal",
+        "award": "",
+        "selected": true,
+        "citations": null,
+        "order": null,
+        "links": [
+          {
+            "label": "Preprint",
+            "url": "https://wright-lab.com/wp-content/uploads/2024/12/cinctansrjmcmc.pdf"
+          }
+        ],
+        "abstractHtml": "<p>Modern phylogenetic paleobiology allows for a meaningful synthesis of quantitative paleobiology and phylogenetics. However, in achieving this synthesis, we have opened new frontiers of questions about appropriate model choice. In this manuscript, we explore the idea of incorporating model uncertainty in phylogenetic estimation with reversible jump Markov-chain Monte Carlo (rjMCMC). Using a previously-published study as a guide, we re-evaluate the strength of evidence for subcomponents of the Fossilized Birth-Death (FBD) process, implemented as a joint model. Using a combination of simulations and an empirical dataset of Cambrian echinoderms, the Cincta, we explore the performance and implications of rjMCMC applied to paleobiological data. Our results highlight the advantages of integrating over multiple sources of uncertainty when making phylogenetic inferences from fossil data, and provide a framework for quantifying the full range of alternative evolutionary scenarios.</p>"
+      },
+      {
+        "id": "poster-How Long",
+        "title": "How Long is Long Enough? Evaluating Runtime in Bayesian Model Averaging",
+        "titleHtml": "How Long is Long Enough? Evaluating Runtime in Bayesian Model Averaging",
+        "slug": "",
+        "authors": [
+          {
+            "name": "K. Languirand",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          },
+          {
+            "name": "S. Fontenot",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          },
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "April M. Wright",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          }
+        ],
+        "venueHtml": "Evolution 2025",
+        "venueDetailsHtml": ", June 2025, Athens, GA",
+        "year": 2025,
+        "status": "Published",
+        "type": "Poster",
+        "award": "",
+        "selected": false,
+        "citations": null,
+        "order": 1,
+        "links": [],
+        "abstractHtml": ""
+      },
+      {
+        "id": "poster-EnlightD",
+        "title": "EnlightDen: A Software Solution for Supporting Students Without Established Study Habits",
+        "titleHtml": "EnlightDen: A Software Solution for Supporting Students Without Established Study Habits",
+        "slug": "",
+        "authors": [
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          }
+        ],
+        "venueHtml": "Southeastern Louisiana University Honors Research Showcase",
+        "venueDetailsHtml": ", April 2025, Hammond, LA",
+        "year": 2025,
+        "status": "Published",
+        "type": "Poster",
+        "award": "",
+        "selected": false,
+        "citations": null,
+        "order": 2,
+        "links": [],
+        "abstractHtml": ""
+      },
+      {
+        "id": "poster-Estimati",
+        "title": "Estimating Ancestral Lineages from Evolutionary Hypotheses",
+        "titleHtml": "Estimating Ancestral Lineages from Evolutionary Hypotheses",
+        "slug": "",
+        "authors": [
+          {
+            "name": "Elijah Phifer",
+            "corresponding": false,
+            "me": true,
+            "url": null
+          },
+          {
+            "name": "April M. Wright",
+            "corresponding": false,
+            "me": false,
+            "url": null
+          }
+        ],
+        "venueHtml": "Southeastern Louisiana University Honors Research Showcase",
+        "venueDetailsHtml": ", April 2023, Hammond, LA",
+        "year": 2023,
+        "status": "Published",
+        "type": "Poster",
+        "award": "",
+        "selected": false,
+        "citations": null,
+        "order": null,
+        "links": [],
+        "abstractHtml": ""
+      }
+    ]
+  },
+  "cvPdf": "/assets/images/etc/Elijah_Phifer_CV.pdf"
 }

@@ -1,24 +1,23 @@
 ---
 import site from "../data/site.json";
-import Pendant from "../layouts/Pendant.astro";
-import Home from "../components/Home.astro";
-import Tandem from "../components/Tandem.astro";
+import Site from "../layouts/Site.astro";
 import About from "../components/About.astro";
 import Publications from "../components/Publications.astro";
+import Projects from "../components/Projects.astro";
 import Events from "../components/Events.astro";
 import Feed from "../components/Feed.astro";
 import Media from "../components/Media.astro";
-import Projects from "../components/Projects.astro";
 import Cv from "../components/Cv.astro";
 ---
-<Pendant site={site}>
-  <Home site={site} />
-  <Tandem site={site} />
-  <About site={site} />
-  <Publications site={site} />
-  <Events site={site} />
-  <Feed site={site} />
-  <Media site={site} />
-  <Projects site={site} />
-  <Cv site={site} />
-</Pendant>
+<Site site={site}>
+  <main id="main">
+    <About site={site} />
+    <Publications site={site} />
+    <Projects site={site} />
+    <Events site={site} />
+    <Feed site={site} />
+    <Media site={site} />
+    <Cv site={site} />
+  </main>
+  <footer class="site-foot">Updated from Notion every night · <a href="/cv">CV</a> · <a href={`mailto:${site.profile.email}`}>Email</a></footer>
+</Site>

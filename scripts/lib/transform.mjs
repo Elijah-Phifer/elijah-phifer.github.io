@@ -50,7 +50,9 @@ export const read = {
   },
 };
 
-export const shown = (page) => read.check(page, "Show on site") && !page.archived && !page.in_trash;
+const live = (page) => !page.archived && !page.in_trash;
+export const shown = (page) => read.check(page, "Show on site") && live(page);
+export const onCv = (page) => read.check(page, "Show on CV") && live(page);
 
 export function slugify(s, max = 6) {
   return s
@@ -98,6 +100,13 @@ export function mapNews(page) {
   };
 }
 
+/** "April M. Wright" and "April Wright" are the same person for links. */
+const looseName = (n) => normTitle(n.replace(/\b[A-Z]\.\s*/g, ""));
+function coauthorUrl(coauthors, name) {
+  const k = Object.keys(coauthors).find((c) => looseName(c) === looseName(name));
+  return k ? coauthors[k] : null;
+}
+
 export function parseAuthors(raw, coauthors = {}, me = "Elijah Phifer") {
   return (raw || "")
     .split(/\s*[,;]\s*/)
@@ -109,7 +118,7 @@ export function parseAuthors(raw, coauthors = {}, me = "Elijah Phifer") {
         name,
         corresponding,
         me: normTitle(name) === normTitle(me),
-        url: coauthors[name] || null,
+        url: coauthors[name] || coauthorUrl(coauthors, name),
       };
     });
 }
@@ -237,6 +246,36 @@ export function tableRows(blocks = []) {
   }).filter((o) => header.some((k) => o[k]));
 }
 
+/** Split a Details cell into its lines (a line break in Notion starts a new line or bullet). */
+export const splitLines = (html = "") =>
+  String(html)
+    .split(/<br\s*\/?>/i)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** Rows that read "Role | Place | Dates | Details" (research, teaching, industry). */
+function roleRows(rows) {
+  return rows.map((r) => ({
+    title: r.role || r.title || "",
+    titleHtml: r.roleHtml || r.titleHtml || "",
+    place: r.place || r.organization || "",
+    placeHtml: r.placeHtml || r.organizationHtml || "",
+    date: r.dates || "",
+    details: splitLines(r.detailsHtml),
+    logo: logoPath(r.logo),
+  }));
+}
+
+/** Rows that read "Role | Details" (talks, service, leadership, skills). */
+function labelRows(rows, label = "role") {
+  return rows
+    .map((r) => ({ label: r[label] || "", detailsHtml: r.detailsHtml || "" }))
+    .filter((r) => r.label || r.detailsHtml);
+}
+
+const paragraphs = (blocks = []) =>
+  blocks.filter((b) => b.type === "paragraph").map((b) => richToHtml(b.paragraph.rich_text).trim()).filter(Boolean);
+
 export async function mapProfile(blocks, media) {
   const s = sections(blocks);
   const details = Object.fromEntries(tableRows(s["details"]).map((r) => [r.field.toLowerCase(), r.value]));
@@ -248,10 +287,26 @@ export async function mapProfile(blocks, media) {
 
   const fileUrl = (b) => media?.saveBlock(b) ?? null;
 
+  const education = tableRows(s["education"]).map((r) => ({
+    name: r.school,
+    // "Degree" is the newer column; "Position" is the first version of this table.
+    position: r.degree || r.position,
+    degree: r.degree || r.position,
+    date: r.dates,
+    details: splitLines(r.detailsHtml),
+    logo: logoPath(r.logo),
+  }));
+
+  // "Research experience" replaced the first "Experience" table (Organization | Role | Dates | Logo).
+  const research = roleRows(tableRows(s["research experience"] || s["experience"]));
+
   const profile = {
     name: d("name") || "Elijah Phifer",
+    cvName: d("cv name") || d("name") || "Elijah Phifer",
     tagline: d("home tagline"),
     email: d("email"),
+    website: d("website").replace(/^https?:\/\//, "").replace(/\/+$/, ""),
+    location: d("location"),
     scholar: d("google scholar"),
     github: d("github"),
     linkedin: d("linkedin"),
@@ -261,20 +316,29 @@ export async function mapProfile(blocks, media) {
     youtube: d("youtube channel id"),
     photoCaption: d("photo caption"),
     bioHtml: await blocksToHtml(bioBlocks, fileUrl),
+    interestsHtml: paragraphs(s["research interests"]).join(" "),
     positions: tableRows(s["positions"]).map((r) => ({ name: r.position, logo: logoPath(r.logo) })),
-    education: tableRows(s["education"]).map((r) => ({
-      name: r.school,
-      position: r.position,
-      date: r.dates,
-      logo: logoPath(r.logo),
+    education,
+    // The site's Experience card: one line per research position.
+    experience: research.map((r) => ({
+      name: r.place.replace(/\s*\(.*\)\s*$/, ""),
+      position: r.title,
+      date: r.date,
+      logo: r.logo,
     })),
-    experience: tableRows(s["experience"]).map((r) => ({
-      name: r.organization,
-      position: r.role,
-      date: r.dates,
-      logo: logoPath(r.logo),
+    research,
+    teaching: roleRows(tableRows(s["teaching and mentoring"])),
+    industry: roleRows(tableRows(s["industry experience"])),
+    talks: labelRows(tableRows(s["talks and presentations"])),
+    service: labelRows(tableRows(s["service and outreach"])),
+    leadership: labelRows(tableRows(s["leadership and memberships"])),
+    skills: labelRows(tableRows(s["skills"]), "skill"),
+    referencesHtml: paragraphs(s["references"]).join(" "),
+    awards: tableRows(s["awards"]).map((r) => ({
+      date: r.year,
+      name: r.award,
+      onCv: !/^(no|n|false|hide|hidden)$/i.test((r["on cv"] || "").trim()),
     })),
-    awards: tableRows(s["awards"]).map((r) => ({ date: r.year, name: r.award })),
     coauthors: Object.fromEntries(
       tableRows(s["co-authors"]).filter((r) => r.name && /^https?:/.test(r.link)).map((r) => [r.name, r.link])
     ),

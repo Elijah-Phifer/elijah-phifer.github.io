@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "./lib/notion.mjs";
 import { createMediaStore } from "./lib/media.mjs";
 import { blocksToHtml, richToText } from "./lib/richtext.mjs";
-import { mapNews, mapPublication, mapProject, mapMedia, mapProfile, shown, siteSort } from "./lib/transform.mjs";
+import { mapNews, mapPublication, mapProject, mapMedia, mapProfile, shown, onCv, siteSort } from "./lib/transform.mjs";
 import * as feeds from "./lib/feeds.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,10 +50,11 @@ async function fromNotion(token) {
   const profile = await mapProfile(await notion.children(profilePage.id), media);
 
   const body = async (id) => blocksToHtml(await notion.children(id), (b) => media.saveBlock(b));
+  const all = {};
   const rows = async (name) => {
-    const all = await notion.queryDatabase(dbs[name]);
-    const visible = all.filter(shown);
-    log.info(`${name}: ${visible.length} shown of ${all.length}`);
+    all[name] = await notion.queryDatabase(dbs[name]);
+    const visible = all[name].filter(shown);
+    log.info(`${name}: ${visible.length} shown of ${all[name].length}`);
     return visible;
   };
 
@@ -72,6 +73,13 @@ async function fromNotion(token) {
     pub.abstractHtml = await body(p.id);
     publications.push(pub);
   }
+
+  // The CV lists papers with "Show on CV" ticked, which can include posters that aren't on the site.
+  const cvPublications = all.Publications.filter(onCv).map((p) => {
+    const onSite = publications.find((x) => x.id === p.id);
+    return onSite || mapPublication(p, { coauthors: profile.coauthors, me: ME });
+  });
+  log.info(`CV: ${cvPublications.length} papers and posters`);
 
   const projects = [];
   for (const p of await rows("Projects")) {
@@ -109,6 +117,7 @@ async function fromNotion(token) {
     publications: siteSort(publications, "year"),
     projects: siteSort(projects),
     media: siteSort(mediaItems),
+    cv: { publications: cvPublications },
     _notion: notion,
   };
 }
@@ -193,6 +202,7 @@ async function main() {
     projects: site.projects,
     media: site.media,
     feeds: site.feeds,
+    cv: site.cv || { publications: site.publications },
   };
   await writeFile(DATA, JSON.stringify(ordered, null, 2) + "\n");
   log.info(`Wrote ${path.relative(root, DATA)}`);

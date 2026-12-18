@@ -1,0 +1,77 @@
+---
+// The page shell: sky, top bar with section pills, music and theme buttons, boot screen.
+import Boot from "../components/Boot.astro";
+import { stripHtml } from "../lib/format.mjs";
+const { site, title, page = "home", nav = true } = Astro.props;
+const p = site.profile;
+const description = stripHtml(p.bioHtml).split(/\s+/).slice(0, 40).join(" ");
+const hasMedia = (site.feeds?.substack?.length || 0) + (site.feeds?.youtube?.length || 0) > 0;
+const hasPosts = site.media.some((m) => !["event", "talk"].includes(m.kind));
+const sections = [
+  ["about", "About"],
+  ["publications", "Papers"],
+  ["projects", "Projects"],
+  ["events", "Events"],
+  hasPosts && ["posts", "Posts"],
+  hasMedia && ["media", "Media"],
+  ["cv", "CV"],
+].filter(Boolean);
+const home = page === "home" ? "" : "/";
+---
+<!DOCTYPE html>
+<html lang="en" data-theme="day" data-page={page}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title ? `${title} · ${p.name}` : p.name}</title>
+  <meta name="description" content={description}>
+  <meta name="theme-color" content="#5ab8f5">
+  <link rel="canonical" href={`https://elijahphifer.com${page === "home" ? "/" : `/${page}`}`}>
+  <meta property="og:title" content={title ? `${title} · ${p.name}` : p.name}>
+  <meta property="og:description" content={description}>
+  {p.photo && <meta property="og:image" content={new URL(p.photo, "https://elijahphifer.com").href}>}
+  <script is:inline src="/assets/site/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.1/css/academicons.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="/assets/site/site.css">
+  <slot name="head" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="scene" aria-hidden="true">
+    <div class="rays"></div>
+    <div class="sun"></div>
+    <div class="clouds">{Array.from({ length: 5 }, () => <span class="cloud"></span>)}</div>
+    <div class="stars"></div>
+    <div class="moon"></div>
+    <div class="bubbles">{Array.from({ length: 6 }, () => <span></span>)}</div>
+    <div class="hill"><div class="hill-back"></div><div class="hill-front"></div></div>
+  </div>
+
+  {nav && (
+    <header class="topbar">
+      <a class="brand" href={`${home}#about`}><span class="orb"></span><span>{p.name}</span></a>
+      <nav class="nav" aria-label="Sections">
+        {sections.map(([id, label]) => <a href={`${home}#${id}`}>{label}</a>)}
+      </nav>
+      <div class="tools">
+        {page === "home" && (
+          <button class="round-btn" id="music-btn" type="button" aria-pressed="true" aria-label="Music on or off">
+            <i class="fas fa-music"></i><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
+        )}
+        <button class="round-btn" id="theme-btn" type="button" aria-label="Switch light or dark"><i class="fas fa-sun"></i></button>
+      </div>
+    </header>
+  )}
+
+  <slot />
+
+  {page === "home" && <Boot site={site} />}
+  {page === "home" && <script is:inline src="/assets/site/sound.js"></script>}
+  <script is:inline src="/assets/site/site.js"></script>
+</body>
+</html>

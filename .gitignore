@@ -3,3 +3,4 @@ dist/
 .astro/
 public/media/
 .env
+cv/build/

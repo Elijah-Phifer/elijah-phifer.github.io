@@ -2,7 +2,7 @@
 const { site } = Astro.props;
 const events = site.media.filter((m) => m.kind === "event" || m.kind === "talk").length;
 ---
-<div class="boot" id="boot" hidden>
+<div class="boot" id="boot" role="dialog" aria-label="Welcome">
   <div class="boot-inner">
     <div class="boot-logo"><span class="orb"></span><span>EP·OS</span></div>
     <ol class="boot-log" id="boot-log">
@@ -11,11 +11,11 @@ const events = site.media.filter((m) => m.kind === "event" || m.kind === "talk")
       <li data-ok={String(site.publications.length)}>Loading publications</li>
       <li data-ok={String(events)}>Loading events</li>
       <li data-ok={String(site.projects.length)}>Loading projects</li>
-      <li data-ok="READY">Starting controller</li>
+      <li data-ok="READY">Starting up</li>
     </ol>
     <div class="boot-bar"><i id="boot-bar"></i></div>
     <button class="boot-start" id="boot-start" type="button" hidden><span>&#9654;</span> Press START</button>
-    <p class="boot-hint" id="boot-hint" hidden>starts with calm music · mute anytime with the &#9835; key</p>
+    <p class="boot-hint" id="boot-hint" hidden>starts with calm music · mute anytime with the &#9835; button or M</p>
   </div>
   <button class="boot-skip" id="boot-skip" type="button">Skip &#9656;</button>
 </div>

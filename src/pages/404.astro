@@ -1,20 +1,13 @@
 ---
 import site from "../data/site.json";
+import Site from "../layouts/Site.astro";
 ---
-<!DOCTYPE html>
-<html lang="en" data-theme="day">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fault 404 · {site.profile.name}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/pendant/pendant.css">
-</head>
-<body>
-  <div class="scene" aria-hidden="true"><div class="rays"></div><div class="hill"><div class="hill-back"></div><div class="hill-front"></div></div></div>
-  <div class="fault glass">
-    <h1>FAULT 404</h1>
-    <p><b>Target position unreachable.</b><br>The page you asked for is outside the robot's workspace.</p>
-    <p><a class="aqua-btn" href="/">Return to home position</a></p>
-  </div>
-</body>
-</html>
+<Site site={site} title="Page not found" page="404">
+  <main id="main">
+    <div class="glass fault">
+      <h1>404</h1>
+      <p><b>This page isn't here.</b><br>It may have moved when the site was redesigned.</p>
+      <p><a class="aqua-btn" href="/">Go to the home page</a></p>
+    </div>
+  </main>
+</Site>

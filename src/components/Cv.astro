@@ -1,14 +1,22 @@
 ---
 const { site } = Astro.props;
-const cv = site.profile.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
+const p = site.profile;
+const pdf = site.cvPdf || p.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
 ---
-<section class="program program-cv" id="prog-cv" data-prog="cv" data-label="CV" data-count="PDF">
-  <div class="cv-bar">
-    <h2>Curriculum Vitae</h2>
+<section class="section" id="cv" aria-labelledby="cv-h">
+  <header><h2 id="cv-h">CV</h2><p>Built from the same data as this site, so it's always current.</p></header>
+  <div class="glass cv-card">
+    <a class="paper" href="/cv" aria-label="Read my CV">
+      <b>{p.cvName || p.name}</b><hr>
+      <i></i><i></i><i class="h"></i><i></i><i></i><i></i><i class="h"></i><i></i><i></i><i></i><i></i><i></i>
+    </a>
     <div>
-      <a class="aqua-btn small" href={cv} download data-jog><i class="fas fa-download"></i> Download</a>
-      <a class="aqua-btn small grey" href={cv} target="_blank" rel="noopener" data-jog><i class="fas fa-up-right-from-square"></i> Open</a>
+      <h3>Curriculum Vitae</h3>
+      <p>Education, publications, research and teaching, talks, service and skills. Read it here, or download the PDF.</p>
+      <div class="hero-actions">
+        <a class="aqua-btn" href="/cv"><i class="fas fa-id-card"></i> Read my CV</a>
+        <a class="aqua-btn grey" href={pdf} download><i class="fas fa-download"></i> Download PDF</a>
+      </div>
     </div>
   </div>
-  <div class="cv-frame"><iframe title="CV" data-src={`${cv}#view=FitH`} loading="lazy"></iframe></div>
 </section>

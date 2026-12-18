@@ -1,23 +1,40 @@
 ---
 import { fmtCount } from "../lib/format.mjs";
 const { site } = Astro.props;
+const tandem = site.projects.find((x) => /^tandem$/i.test(x.name));
+const rest = site.projects.filter((x) => x !== tandem);
+const clips = ["run-program", "move-together", "ai-suggestion", "jog-joystick"];
+const captions = ["Run a program on the arm", "Move arms together", "Your AI partner suggests the next step", "Jog with the on-screen joystick"];
 ---
-<section class="program program-projects" id="prog-projects" data-prog="projects" data-label="PROJECTS" data-count={`${site.projects.length} projects`}>
-  <div class="list-head"><h2>Projects</h2><p>Things I've built, from robot programming tools to 3D-printed hands.</p></div>
+<section class="section" id="projects" aria-labelledby="projects-h">
+  <header><h2 id="projects-h">Projects</h2><p>Things I've built, from robot programming tools to 3D-printed hands.</p></header>
+  {tandem && (
+    <article class="glass featured" id="tandem">
+      <div class="stage" data-clips data-captions={captions.join("|")}>
+        {clips.map((c, i) => <img class={`clip${i === 0 ? " on" : ""}`} data-src={`/assets/site/clips/${c}.gif`} src={`/assets/site/clips/${c}.jpg`} alt={i === 0 ? "Tandem demo clips" : ""} loading="lazy">)}
+        <span class="live"><i></i>LIVE DEMO</span>
+        <div class="stage-caption" data-caption>{captions[0]}</div>
+        <div class="dots" data-dots>{clips.map((c, i) => <button type="button" aria-label={`Show clip ${i + 1}`} class={i === 0 ? "on" : undefined}></button>)}</div>
+      </div>
+      <div class="featured-info">
+        <span class="tag">Featured</span>
+        <h3><img src="/assets/site/tandem-logo.png" alt="" />{tandem.name}</h3>
+        <p class="slogan">Program cobots, <em>together.</em></p>
+        {(tandem.context || tandem.year) && <p class="ctx">{[tandem.context, tandem.year].filter(Boolean).join(" · ")}</p>}
+        <p>{tandem.summary}</p>
+        <div class="hero-actions">
+          <a class="aqua-btn" href={tandem.link || "https://riseatlsu.github.io/Tandem/"} target="_blank" rel="noopener">Try it <i class="fas fa-play"></i></a>
+          {tandem.repo && <a class="aqua-btn grey small" href={tandem.repo} target="_blank" rel="noopener"><i class="fab fa-github"></i> Code</a>}
+        </div>
+      </div>
+    </article>
+  )}
   <div class="project-grid">
-    {site.projects.map((pr) => {
+    {rest.map((pr) => {
       const ctx = [pr.context, pr.year].filter(Boolean).join(" · ");
-      if (/^tandem$/i.test(pr.name)) {
-        return (
-          <a class="glass card project featured" href="#tandem" id={`project-${pr.slug}`} data-jog>
-            <img class="project-shot" src={pr.image || "/assets/pendant/clips/move-together.jpg"} alt="" />
-            <div><span class="tag">Featured channel</span><h3>{pr.name}</h3><p class="ctx">{ctx}</p><p>{pr.summary}</p><span class="pill">Open channel <i class="fas fa-chevron-right"></i></span></div>
-          </a>
-        );
-      }
       return (
-        <div class={`glass card project${pr.featured ? " is-featured" : ""}`} id={`project-${pr.slug}`} data-jog tabindex="-1">
-          {pr.image ? <img class="project-shot small" src={pr.image} alt="" loading="lazy" /> : <div class="project-icon" data-seed={pr.slug}><span>{pr.name.slice(0, 1)}</span></div>}
+        <article class="glass card project" id={`project-${pr.slug}`}>
+          {pr.image ? <img class="project-shot" src={pr.image} alt="" loading="lazy" /> : <div class="project-icon" aria-hidden="true"><span>{pr.name.slice(0, 1)}</span></div>}
           <h3>{pr.name}</h3>
           {ctx && <p class="ctx">{ctx}</p>}
           {pr.summary && <p>{pr.summary}</p>}
@@ -30,7 +47,7 @@ const { site } = Astro.props;
               </a>
             )}
           </p>
-        </div>
+        </article>
       );
     })}
   </div>

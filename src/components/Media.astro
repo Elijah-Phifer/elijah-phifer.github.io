@@ -3,19 +3,18 @@ import { longDate } from "../lib/format.mjs";
 const { site } = Astro.props;
 const p = site.profile;
 const { substack = [], youtube = [] } = site.feeds || {};
-const total = substack.length + youtube.length;
 ---
-{total > 0 && (
-  <section class="program program-media" id="prog-media" data-prog="media" data-label="MEDIA" data-count={`${total} items`}>
-    <div class="list-head"><h2>Writing &amp; video</h2><p>New posts and videos show up here on their own each night.</p></div>
+{substack.length + youtube.length > 0 && (
+  <section class="section" id="media" aria-labelledby="media-h">
+    <header><h2 id="media-h">Writing &amp; video</h2><p>New posts and videos show up here on their own each night.</p></header>
     {youtube.length > 0 && (
       <Fragment>
-        <h3 class="year-tab"><i class="fab fa-youtube"></i> Videos</h3>
+        <h3 class="year-tab media-head"><i class="fab fa-youtube"></i> Videos</h3>
         <div class="video-grid">
           {youtube.slice(0, 6).map((v) => (
-            <a class="glass card video" href={v.link} target="_blank" rel="noopener" data-jog>
+            <a class="glass card video" href={v.link} target="_blank" rel="noopener">
               {v.thumb && <img loading="lazy" src={v.thumb} alt="" />}
-              <b>{v.title}</b><small>{longDate(v.date)}</small>
+              <b>{v.title}<span class="new" data-new={v.date} hidden>NEW</span></b><small>{longDate(v.date)}</small>
             </a>
           ))}
         </div>
@@ -24,14 +23,16 @@ const total = substack.length + youtube.length;
     )}
     {substack.length > 0 && (
       <Fragment>
-        <h3 class="year-tab"><i class="fas fa-bookmark"></i> Writing</h3>
-        {substack.slice(0, 6).map((s) => (
-          <article class="glass card post" data-jog tabindex="-1">
-            <h3><a href={s.link} target="_blank" rel="noopener">{s.title}</a></h3>
-            <p class="meta">{longDate(s.date)}</p>
-            {s.summary && <p>{s.summary}</p>}
-          </article>
-        ))}
+        <h3 class="year-tab media-head"><i class="fas fa-bookmark"></i> Writing</h3>
+        <div class="writing">
+          {substack.slice(0, 6).map((s) => (
+            <article class="glass card">
+              <h4><a href={s.link} target="_blank" rel="noopener">{s.title}</a><span class="new" data-new={s.date} hidden>NEW</span></h4>
+              <p class="meta">{longDate(s.date)}</p>
+              {s.summary && <p>{s.summary}</p>}
+            </article>
+          ))}
+        </div>
         {p.substack && <p><a class="pill" href={p.substack} target="_blank" rel="noopener">Subscribe <i class="fas fa-arrow-up-right-from-square"></i></a></p>}
       </Fragment>
     )}

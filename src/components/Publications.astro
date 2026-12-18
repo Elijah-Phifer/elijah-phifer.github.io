@@ -3,8 +3,8 @@ import { venueLine, legacyId, byYear, fmtCount } from "../lib/format.mjs";
 const { site } = Astro.props;
 const groups = byYear(site.publications);
 ---
-<section class="program program-pubs" id="prog-publications" data-prog="publications" data-label="PAPERS" data-count={`${site.publications.length} papers`}>
-  <div class="list-head"><h2>Publications</h2><p><span class="author-me">Bold</span> = me · # corresponding author</p></div>
+<section class="section" id="publications" aria-labelledby="publications-h">
+  <header><h2 id="publications-h">Publications</h2><p><span class="author-me">Bold</span> is me · # marks the corresponding author</p></header>
   {groups.map(([year, items]) => (
     <Fragment>
       <h3 class="year-tab">{year}</h3>
@@ -12,7 +12,7 @@ const groups = byYear(site.publications);
         {items.map((item) => {
           const old = legacyId(item.title);
           return (
-            <li class="glass pub" id={item.slug} data-jog tabindex="-1">
+            <li class="glass pub" id={item.slug}>
               {old && old !== item.slug && <span class="anchor" id={old}></span>}
               <div class="pub-title" set:html={item.titleHtml || item.title} />
               <div class="pub-authors">
