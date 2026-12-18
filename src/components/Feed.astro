@@ -1,0 +1,35 @@
+---
+import { longDate, brandIcon } from "../lib/format.mjs";
+const { site } = Astro.props;
+const p = site.profile;
+const posts = site.media.filter((m) => !["event", "talk"].includes(m.kind));
+---
+<section class="program program-feed" id="prog-feed" data-prog="feed" data-label="POSTS" data-count={`${posts.length} posts`}>
+  <div class="list-head">
+    <h2><i class="fas fa-bullhorn"></i> Posts</h2>
+    <p>Recent posts and updates.</p>
+    {p.linkedin && <a class="aqua-btn small feed-follow" href={`https://www.linkedin.com/in/${p.linkedin}`} target="_blank" rel="noopener" data-jog><i class="fab fa-linkedin-in"></i> View profile</a>}
+  </div>
+  {posts.length === 0 && <div class="glass card empty" data-jog><i class="fas fa-bullhorn"></i><p>No posts yet.</p></div>}
+  {posts.map((post) => (
+    <article class="glass card post" id={post.slug} data-jog tabindex="-1">
+      <header class="post-head">
+        {post.postedBy ? (
+          <Fragment>
+            <span class="post-avatar other"><i class="fas fa-retweet"></i></span>
+            <div><b>{post.postedBy}</b><small>posted about my work · {longDate(post.date)}</small></div>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <span class="post-avatar" style={p.photo ? `background-image:url('${p.photo}')` : undefined}></span>
+            <div><b>{p.name}</b><small>{longDate(post.date)}</small></div>
+          </Fragment>
+        )}
+        <i class={`${brandIcon(post.where)} post-brand`}></i>
+      </header>
+      {post.bodyHtml ? <div class="post-text" set:html={post.bodyHtml} /> : <div class="post-text"><p>{post.title}</p></div>}
+      {post.photos.map((ph) => <img class="post-img" loading="lazy" src={ph.src} alt={ph.caption || ""} />)}
+      {post.link && <footer><a class="pill" href={post.link} target="_blank" rel="noopener"><i class={brandIcon(post.where)}></i> View{post.where ? ` on ${post.where}` : ""} <i class="fas fa-arrow-up-right-from-square"></i></a></footer>}
+    </article>
+  ))}
+</section>

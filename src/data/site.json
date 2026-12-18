@@ -1,0 +1,521 @@
+{
+  "generatedAt": "2026-12-18T19:11:37.529Z",
+  "source": "snapshot",
+  "profile": {
+    "name": "Elijah Phifer",
+    "tagline": "PhD student · HRI",
+    "email": "elijah.phifer@lsu.edu",
+    "scholar": "CjHFYXkAAAAJ",
+    "github": "Elijah-Phifer",
+    "linkedin": "elijahphifer",
+    "orcid": "",
+    "openalex": "A5130555930",
+    "substack": "",
+    "youtube": "",
+    "photoCaption": "My headshot from when I was a tutor at Southeastern Louisiana University!",
+    "bioHtml": "<p>I'm currently a second-year PhD student in Computer Science at <a href=\"https://www.lsu.edu/eng/cse/index.php\" target=\"_blank\" rel=\"noopener\">Louisiana State University (LSU)</a>, focused at the intersection of software engineering and robotics.</p>\n<p>My primary interests lie in <a href=\"https://en.wikipedia.org/wiki/Human%E2%80%93robot_interaction\" target=\"_blank\" rel=\"noopener\">Human-Robot Interaction (HRI)</a> and human-machine teams, particularly exploring how we can enable more intuitive and effective collaboration. My recent work focuses on conversational robot programming, investigating how natural language and dialogue can empower users to program robots with greater ease and flexibility.</p>",
+    "positions": [
+      {
+        "name": "Research Assistant at Louisiana State University under the RISE Lab",
+        "logo": "/assets/images/badges/tiger_logo.png"
+      },
+      {
+        "name": "Graduate STEM Student Intern at the U.S. Naval Research Laboratory",
+        "logo": null
+      }
+    ],
+    "education": [
+      {
+        "name": "Louisiana State University",
+        "position": "Department of Computer Science and Engineering, Ph.D. Student",
+        "date": "Aug. 2025 - present",
+        "logo": "/assets/images/badges/tiger_logo.png"
+      },
+      {
+        "name": "Southeastern Louisiana University",
+        "position": "B.S. in Computer Science, Math Minor, Honors Diploma",
+        "date": "Aug. 2021 - May 2025",
+        "logo": "/assets/images/badges/lion_logo.png"
+      }
+    ],
+    "experience": [
+      {
+        "name": "Louisiana State University",
+        "position": "Graduate Assistant at the RISE Lab",
+        "date": "Aug. 2025 - present",
+        "logo": "/assets/images/badges/tiger_logo.png"
+      },
+      {
+        "name": "U.S. Naval Research Laboratory",
+        "position": "Graduate STEM Student Intern",
+        "date": "Aug. 2024 - present",
+        "logo": "/assets/images/badges/NRLlogo.png"
+      },
+      {
+        "name": "Southeastern Louisiana University",
+        "position": "Undergraduate Research Assistant at The Wright Lab",
+        "date": "Jan. 2023 - May 2025",
+        "logo": "/assets/images/badges/lion_logo.png"
+      }
+    ],
+    "awards": [
+      {
+        "date": "2026",
+        "name": "Best Paper Award, 8th International Workshop on Robotics Software Engineering (RoSE '26), co-located with ICRA"
+      },
+      {
+        "date": "2025",
+        "name": "Outstanding Graduating Senior Award in Computer Science, SELU College of Science and Technology"
+      },
+      {
+        "date": "2025",
+        "name": "Senior Tutor Leadership Award and Graduating Tutor Award, SELU College of Honors & Excellence"
+      },
+      {
+        "date": "2025",
+        "name": "Honors Diploma, Southeastern Louisiana University"
+      },
+      {
+        "date": "2024",
+        "name": "Thirteen Club Honors Recognition"
+      },
+      {
+        "date": "2024",
+        "name": "Thomas F. Higginbotham Scholarship Award"
+      },
+      {
+        "date": "2021 - 2025",
+        "name": "President's List (every semester); Honors Program; TOPS Opportunity Award"
+      }
+    ],
+    "coauthors": {
+      "Felipe Fronchetti": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php",
+      "David Wright": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en",
+      "April Wright": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en",
+      "Peter Wagner": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate",
+      "Bonnie Achee": "https://www.southeastern.edu/employee/bonnie-achee/"
+    },
+    "photo": "/assets/images/photos/2FA7E613-1678-4FA6-A7D9-141B42067DCD_1_105_c.jpeg",
+    "cv": "/assets/images/etc/Elijah_Phifer_CV.pdf"
+  },
+  "news": [
+    {
+      "id": "n4",
+      "titleHtml": "Starting my PhD at LSU, working in the <a href=\"https://riseatlsu.github.io/\" target=\"_blank\" rel=\"noopener\">RISE lab</a> under <a href=\"https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php\" target=\"_blank\" rel=\"noopener\">Dr. Felipe Fronchetti</a>",
+      "date": "2025-08-25",
+      "tag": "career",
+      "link": "",
+      "featured": true,
+      "order": null,
+      "image": null,
+      "bodyHtml": ""
+    },
+    {
+      "id": "n3",
+      "titleHtml": "Graduated from Southeastern Louisiana University with an Honors Diploma in Computer Science and a minor in Math",
+      "date": "2025-05-17",
+      "tag": "life",
+      "link": "",
+      "featured": false,
+      "order": null,
+      "image": null,
+      "bodyHtml": ""
+    },
+    {
+      "id": "n2",
+      "titleHtml": "Defended my senior honors thesis: “EnlightDen: A Software Solution for Supporting Students Without Established Study Habits”",
+      "date": "2025-04-17",
+      "tag": "paper",
+      "link": "",
+      "featured": false,
+      "order": null,
+      "image": null,
+      "bodyHtml": ""
+    },
+    {
+      "id": "n1",
+      "titleHtml": "Started Internship at the <strong>U.S. Naval Research Laboratory at the Stennis Space Center</strong>",
+      "date": "2024-08-21",
+      "tag": "career",
+      "link": "",
+      "featured": false,
+      "order": null,
+      "image": null,
+      "bodyHtml": ""
+    }
+  ],
+  "publications": [
+    {
+      "id": "the-walking-packages-a-survival-analysis",
+      "title": "The Walking Packages: A Survival Analysis of ROS Repositories",
+      "titleHtml": "The Walking Packages: A Survival Analysis of ROS Repositories",
+      "slug": "the-walking-packages-a-survival-analysis",
+      "authors": [
+        {
+          "name": "Juliana Freitas",
+          "corresponding": false,
+          "me": false,
+          "url": null
+        },
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "Felipe Fronchetti",
+          "corresponding": false,
+          "me": false,
+          "url": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php"
+        }
+      ],
+      "venueHtml": "8th International Workshop on Robotics Software Engineering (RoSE '26)",
+      "venueDetailsHtml": ", co-located with ICRA 2026, CEUR Workshop Proceedings, vol. 4243, Vienna, Austria, 2026",
+      "year": 2026,
+      "status": "Published",
+      "type": "Workshop",
+      "award": "Best Paper Award",
+      "selected": true,
+      "citations": 1,
+      "order": null,
+      "links": [
+        {
+          "label": "PDF",
+          "url": "https://ceur-ws.org/Vol-4243/paper2.pdf"
+        },
+        {
+          "label": "DOI",
+          "url": "https://doi.org/10.13140/rg.2.2.30054.18249"
+        }
+      ],
+      "abstractHtml": ""
+    },
+    {
+      "id": "are-we-welcome-here-a-preliminary",
+      "title": "Are We Welcome Here? A Preliminary Study of Newcomer Onboarding in the ROS Ecosystem",
+      "titleHtml": "Are We Welcome Here? A Preliminary Study of Newcomer Onboarding in the ROS Ecosystem",
+      "slug": "are-we-welcome-here-a-preliminary",
+      "authors": [
+        {
+          "name": "Juliana Freitas",
+          "corresponding": false,
+          "me": false,
+          "url": null
+        },
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "N. Fairuz",
+          "corresponding": false,
+          "me": false,
+          "url": null
+        },
+        {
+          "name": "Felipe Fronchetti",
+          "corresponding": false,
+          "me": false,
+          "url": "https://www.lsu.edu/eng/cse/people/faculty/fronchetti.php"
+        }
+      ],
+      "venueHtml": "8th International Workshop on Robotics Software Engineering (RoSE '26)",
+      "venueDetailsHtml": ", co-located with ICRA 2026, CEUR Workshop Proceedings, vol. 4243, Vienna, Austria, 2026",
+      "year": 2026,
+      "status": "Published",
+      "type": "Workshop",
+      "award": "",
+      "selected": true,
+      "citations": 0,
+      "order": null,
+      "links": [
+        {
+          "label": "PDF",
+          "url": "https://ceur-ws.org/Vol-4243/paper8.pdf"
+        },
+        {
+          "label": "DOI",
+          "url": "https://doi.org/10.13140/rg.2.2.16632.40969"
+        }
+      ],
+      "abstractHtml": ""
+    },
+    {
+      "id": "from-manuals-to-conversational-ai-an",
+      "title": "From Manuals to Conversational AI: An Experimental User Study of Learning Resources in End-User Robot Programming",
+      "titleHtml": "From Manuals to Conversational AI: An Experimental User Study of Learning Resources in End-User Robot Programming",
+      "slug": "from-manuals-to-conversational-ai-an",
+      "authors": [
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "et al.",
+          "corresponding": false,
+          "me": false,
+          "url": null
+        }
+      ],
+      "venueHtml": "",
+      "venueDetailsHtml": "",
+      "year": 2026,
+      "status": "Under review",
+      "type": "",
+      "award": "",
+      "selected": false,
+      "citations": null,
+      "order": null,
+      "links": [],
+      "abstractHtml": ""
+    },
+    {
+      "id": "pairstudio-a-preliminary-study-on-human",
+      "title": "pAIrStudio: A Preliminary Study on Human-AI Collaboration in Industrial Robot Programming",
+      "titleHtml": "pAIrStudio: A Preliminary Study on Human-AI Collaboration in Industrial Robot Programming",
+      "slug": "pairstudio-a-preliminary-study-on-human",
+      "authors": [
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "et al.",
+          "corresponding": false,
+          "me": false,
+          "url": null
+        }
+      ],
+      "venueHtml": "",
+      "venueDetailsHtml": "",
+      "year": 2026,
+      "status": "Under review",
+      "type": "Short",
+      "award": "",
+      "selected": false,
+      "citations": null,
+      "order": null,
+      "links": [],
+      "abstractHtml": ""
+    },
+    {
+      "id": "enlightden-a-software-solution-for-supporting",
+      "title": "EnlightDen: A Software Solution for Supporting Students Without Established Study Habits",
+      "titleHtml": "EnlightDen: A Software Solution for Supporting Students Without Established Study Habits",
+      "slug": "enlightden-a-software-solution-for-supporting",
+      "authors": [
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "Bonnie Achee",
+          "corresponding": false,
+          "me": false,
+          "url": "https://www.southeastern.edu/employee/bonnie-achee/"
+        }
+      ],
+      "venueHtml": "",
+      "venueDetailsHtml": "",
+      "year": 2025,
+      "status": "Preprint",
+      "type": "",
+      "award": "",
+      "selected": true,
+      "citations": null,
+      "order": null,
+      "links": [
+        {
+          "label": "Code",
+          "url": "https://github.com/Elijah-Phifer/EnlightDen"
+        }
+      ],
+      "abstractHtml": "<p>With the help of federal student aid, higher education has become more financially attainable, allowing more students than ever the opportunity for economic upward mobility. However, while financial access to higher education may be improving, there is still a systemic void of support for learners of disadvantaged backgrounds, including students who can be described as: nontraditional, low socio-economic status, or having certain learning disabilities. These students often lack study skills, educational support (i.e. tutoring), and expendable time to dedicate to school due to time consuming responsibilities (i.e. maintaining a job to financially support oneself and/or multiple dependents). These observations in tandem with the alarming situation in the United States that involves a decline in reading literacy and math skills raise concerns about having to deal with an emerging national security issue and a situation that may limit the growth of the US economy in the future. EnlightDen uses AI to provide a personalized learning experience that addresses gaps in a student's academic support system by focusing on individual needs.</p>"
+    },
+    {
+      "id": "testing-character-evolution-models-in-phylogenetic",
+      "title": "Testing Character Evolution Models in Phylogenetic Paleobiology with Reversible Jump Markov-Chain Monte Carlo",
+      "titleHtml": "Testing Character Evolution Models in Phylogenetic Paleobiology with Reversible Jump Markov-Chain Monte Carlo",
+      "slug": "testing-character-evolution-models-in-phylogenetic",
+      "authors": [
+        {
+          "name": "Elijah Phifer",
+          "corresponding": false,
+          "me": true,
+          "url": null
+        },
+        {
+          "name": "David Wright",
+          "corresponding": false,
+          "me": false,
+          "url": "https://scholar.google.com/citations?user=dVqMWqkAAAAJ&hl=en"
+        },
+        {
+          "name": "Peter Wagner",
+          "corresponding": false,
+          "me": false,
+          "url": "https://scholar.google.com/citations?hl=en&user=_SVL3asAAAAJ&view_op=list_works&sortby=pubdate"
+        },
+        {
+          "name": "April Wright",
+          "corresponding": true,
+          "me": false,
+          "url": "https://scholar.google.com/citations?user=KDx9GIAAAAAJ&hl=en"
+        }
+      ],
+      "venueHtml": "Paleobiology",
+      "venueDetailsHtml": "",
+      "year": 2024,
+      "status": "Submitted",
+      "type": "Journal",
+      "award": "",
+      "selected": true,
+      "citations": null,
+      "order": null,
+      "links": [
+        {
+          "label": "Preprint",
+          "url": "https://wright-lab.com/wp-content/uploads/2024/12/cinctansrjmcmc.pdf"
+        }
+      ],
+      "abstractHtml": "<p>Modern phylogenetic paleobiology allows for a meaningful synthesis of quantitative paleobiology and phylogenetics. However, in achieving this synthesis, we have opened new frontiers of questions about appropriate model choice. In this manuscript, we explore the idea of incorporating model uncertainty in phylogenetic estimation with reversible jump Markov-chain Monte Carlo (rjMCMC). Using a previously-published study as a guide, we re-evaluate the strength of evidence for subcomponents of the Fossilized Birth-Death (FBD) process, implemented as a joint model. Using a combination of simulations and an empirical dataset of Cambrian echinoderms, the Cincta, we explore the performance and implications of rjMCMC applied to paleobiological data. Our results highlight the advantages of integrating over multiple sources of uncertainty when making phylogenetic inferences from fossil data, and provide a framework for quantifying the full range of alternative evolutionary scenarios.</p>"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "slug": "tandem",
+      "name": "Tandem",
+      "summary": "Browser-based platform for programming collaborative robots with an AI partner, built as a research tool for future user studies.",
+      "context": "RISE Lab, LSU",
+      "year": "2026",
+      "link": "https://riseatlsu.github.io/Tandem/",
+      "linkLabel": "Try Tandem",
+      "repo": "",
+      "tags": [
+        "research",
+        "robotics",
+        "software"
+      ],
+      "featured": true,
+      "order": 1,
+      "image": null,
+      "github": null
+    },
+    {
+      "id": "p2",
+      "slug": "enlightden",
+      "name": "EnlightDen",
+      "summary": "Study-support software for students without established study habits.",
+      "context": "Honors thesis and capstone",
+      "year": "2025",
+      "link": "",
+      "linkLabel": "",
+      "repo": "https://github.com/Elijah-Phifer/EnlightDen",
+      "tags": [
+        "software",
+        "education"
+      ],
+      "featured": false,
+      "order": 2,
+      "image": null,
+      "github": null
+    },
+    {
+      "id": "p3",
+      "slug": "planetsim",
+      "name": "PlanetSim",
+      "summary": "Dynamic N-body orbit simulator.",
+      "context": "",
+      "year": "2024",
+      "link": "",
+      "linkLabel": "",
+      "repo": "",
+      "tags": [
+        "software"
+      ],
+      "featured": false,
+      "order": 3,
+      "image": null,
+      "github": null
+    },
+    {
+      "id": "p4",
+      "slug": "get-a-grip",
+      "name": "Get-A-Grip",
+      "summary": "Fully 3D-printed robotic hand controlled by a remote glove.",
+      "context": "",
+      "year": "2024",
+      "link": "",
+      "linkLabel": "",
+      "repo": "",
+      "tags": [
+        "robotics",
+        "hardware"
+      ],
+      "featured": false,
+      "order": 4,
+      "image": null,
+      "github": null
+    },
+    {
+      "id": "p5",
+      "slug": "mathematical-foundations-of-cryptography",
+      "name": "Mathematical Foundations of Cryptography: A Short Course",
+      "summary": "",
+      "context": "Honors project",
+      "year": "2024",
+      "link": "",
+      "linkLabel": "",
+      "repo": "",
+      "tags": [
+        "education"
+      ],
+      "featured": false,
+      "order": 5,
+      "image": null,
+      "github": null
+    }
+  ],
+  "media": [
+    {
+      "id": "m1",
+      "slug": "stem-day-at-the-lsu",
+      "title": "STEM Day at the LSU University Laboratory School",
+      "date": "2026-11-11",
+      "kind": "post",
+      "where": "LinkedIn",
+      "link": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7526395873379926016/",
+      "postedBy": "",
+      "order": null,
+      "photos": [],
+      "bodyHtml": "<p>Spoke with 9th and 10th graders at <strong>STEM Day at the LSU University Laboratory School</strong> about careers in computer science beyond web development. They asked sharp questions about AI, quantum computing and Q-day, and I shared my own non-linear path: an evolutionary biology lab, internships in agricultural insurance and government, research in software engineering and robotics, tutoring, and managing a farmers market.</p>\n<p>Thanks to UHigh, Dr. Felipe Fronchetti, and my RISE Lab colleagues Alexis Harvey, Helena Schuler and Ruba Alsmadi.</p>"
+    },
+    {
+      "id": "m2",
+      "slug": "best-paper-award-at-rose",
+      "title": "Best Paper award at RoSE '26",
+      "date": "2026-06-02",
+      "kind": "post",
+      "where": "LinkedIn",
+      "link": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7467630268099657729/",
+      "postedBy": "Ibrahim (Abe) Baggili",
+      "order": null,
+      "photos": [],
+      "bodyHtml": "<p><strong>Best Paper award</strong> at the 8th Robotics Software Engineering Workshop (RoSE), co-hosted with IEEE ICRA, for <em>The Walking Packages: A Survival Analysis of ROS Repositories</em>, led by Juliana Freitas and me with Dr. Felipe Fronchetti at the LSU RISE Lab.</p>"
+    }
+  ],
+  "feeds": {
+    "substack": [],
+    "youtube": []
+  }
+}

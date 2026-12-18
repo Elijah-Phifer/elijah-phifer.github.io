@@ -1,0 +1,21 @@
+{
+  "name": "elijahphifer-site",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Elijah Phifer's personal site. Content comes from Notion; rebuilt nightly by GitHub Actions.",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "astro": "^7.5.2",
+    "fast-xml-parser": "^5.12.1"
+  }
+}

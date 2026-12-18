@@ -1,75 +1,53 @@
-# academic-homepage
+# elijahphifer.com
 
-![Preview](assets/images/etc/preview.png)
+My personal site. The words and lists live in Notion, and GitHub Actions rebuilds the site every night (and whenever I push or press **Run workflow**). The teach-pendant look from the old Jekyll site is kept as is.
 
-[![pages-build-deployment](https://github.com/luost26/academic-homepage/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/luost26/academic-homepage/actions/workflows/pages/pages-build-deployment)
-[![W3C Validation](https://img.shields.io/w3c-validation/html?targetUrl=https%3A%2F%2Fluost26.github.io%2Facademic-homepage)](https://validator.nu/?doc=https%3A%2F%2Fluost26.github.io%2Facademic-homepage)
-[![Hits](https://hits.sh/github.com/luost26/academic-homepage.svg?view=today-total)](https://hits.sh/github.com/luost26/academic-homepage/)
-[![GitHub stars](https://img.shields.io/github/stars/luost26/academic-homepage)](https://github.com/luost26/academic-homepage)
-[![GitHub forks](https://img.shields.io/github/forks/luost26/academic-homepage)](https://github.com/luost26/academic-homepage/forks)
-<!-- [![Hits](https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2Fluost26%2Facademic-homepage&count_bg=%2379C83D&title_bg=%23555555&icon=&icon_color=%23E7E7E7&title=hits&edge_flat=false)](https://hits.seeyoufarm.com) -->
+## Where things come from
 
-A GitHub Pages (Jekyll) template for personal academic website. Click [here](https://luost.me/academic-homepage/) to see the demo.
+| On the site | Edit it in |
+| --- | --- |
+| Bio, links, positions, education, experience, awards, photo, CV | Notion › Website › **Profile** |
+| News on the About screen | Notion › Website › **News** |
+| Papers | Notion › Website › **Publications** |
+| Project cards and the Tandem channel text | Notion › Website › **Projects** |
+| Events (talks, outreach) and posts | Notion › Website › **Media** (Kind = event or talk shows under Events; post, video or podcast shows under Posts) |
+| Substack posts and YouTube videos | Pulled from their feeds once the Substack address and YouTube channel ID are filled in on the Profile page |
+| Citation counts, PDF and DOI links | OpenAlex (author A5130555930), added each night |
+| GitHub stars on project cards | The project's **Repo** link |
 
-## User Community
+A row shows up only when **Show on site** is ticked. **Order** puts rows first (1, 2, 3…); rows without a number follow, newest first.
 
-[🏡](https://luost.me/)
-[:star:](https://cch1999.github.io/)
-[:star:](https://kyrrego.github.io/)
-[:star:](https://ced3-han.github.io/)
-[:star:](https://lihengchen.com/)
-[:star:](https://hpwang-whu.github.io/)
-[:star:](https://zhang-yingyi.github.io/)
-[:star:](https://wby24.github.io/)
-[:star:](https://pengfeixu.com/)
-[:star:](https://boqiuphd.github.io/)
-[:star:](https://www.huabing.li/)
-[:star:](https://xiecuiying.github.io/)
-[:star:](https://hannyang.github.io/)
-[:star:](https://king-play.github.io/)
-[🤖](https://andrewcwlee.github.io)
-[:star:](https://laiyao1.github.io)
-[🌜](https://tmsultan.github.io)
-[🚀](https://zaxguo.github.io)
-[:gemini:](https://hongyang-du.github.io)
-[🇻‍🇳](https://thuanz123.github.io)
-[🧬](https://gdalba.github.io/)
+If Notion can't be read, or comes back with no papers, the nightly run stops and the live site stays as it was.
 
-:hugs: Feel free to tell us if you are using this template for your website by creating an issue [here](https://github.com/luost26/academic-homepage/issues/new?assignees=&labels=&projects=&template=user-report.md&title=I+am+using+this+template%21).
+## One-time setup
 
+1. **Notion key.** At <https://www.notion.so/profile/integrations> create an internal integration called "Website build" with *Read content*. Add *Update content* too if you want citation counts written back into Notion; without it that step is skipped. Copy its key.
+2. **Connect it to the page.** Open the Website page in Notion, then ••• › Connections › add "Website build".
+3. **Repo secret.** In this repo: Settings › Secrets and variables › Actions › New repository secret, name `NOTION_TOKEN`, value = the key.
+4. **Pages source.** Settings › Pages › Build and deployment › Source: **GitHub Actions**. (The custom domain stays elijahphifer.com.)
 
-## Need Help?
+Until step 3 is done, builds use the snapshot saved in `src/data/site.json`.
 
-If you run into **any** issues while using this template, or have suggestions for improvements, please don't hesitate to create an issue [here](https://github.com/luost26/academic-homepage/issues/new).
+## Publish from my phone (optional)
 
-### FAQs
-- [Need blogging feature?](https://github.com/luost26/academic-homepage/issues/13#issuecomment-2646371324)
+1. Create a fine-grained token at <https://github.com/settings/personal-access-tokens> for this repo only, with **Actions: Read and write**.
+2. In the Shortcuts app, make a shortcut called "Publish site" with one **Get Contents of URL** action:
+   - URL: `https://api.github.com/repos/Elijah-Phifer/elijah-phifer.github.io/actions/workflows/site.yml/dispatches`
+   - Method: POST
+   - Headers: `Authorization` = `Bearer <token>`, `Accept` = `application/vnd.github+json`
+   - Request body (JSON): `ref` = `main`
+3. Run it after editing Notion; the site updates in about two minutes.
 
+## Working on the code
 
-## Getting Started
+```sh
+npm install
+npm run sync      # pulls from Notion if NOTION_TOKEN is set, otherwise keeps the snapshot
+npm run dev       # http://localhost:4321
+npm test          # unit tests plus a full sync against a fake Notion workspace
+npm run build     # static site in dist/
+```
 
-1. First, fork this repository or click the "Use this template" button to create a new repository. The name of the repository should be `<your-github-username>.github.io` (click [here](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#types-of-github-pages-sites) to learn more about naming a GitHub Pages repository).
-   - If you plan to customize the functionality or style of the template, and do not want to get updates from this repository, choose "Use this template".
-   - If you plan to only edit the content (biography, publications, news, etc.), and would like to get updates from this repository, choose "Fork".
-   - If you want to contribute to this project, fork the repository and submit a pull request.
-
-### Running Locally (Debug & Preview)
-
-2. Follow the **step 1** and **step 2** of the instruction [here](https://jekyllrb.com/docs/) to install prerequisites and jekyll.
-
-3. Clone your forked repository to your local machine.
-
-4. Run the following command in the root directory of the repository:
-
-   ```bash
-   bundle exec jekyll serve
-   ```
-
-5. Browse to the displayed URL to see the website.
-
-### Deploying to GitHub Pages
-
-2. Go to the repository settings and enable GitHub Pages. Detailed instructions can be found [here](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site#creating-your-site).
-
-3. Navigate to your created website, and follow the instructions displayed on the homepage (if any) to finalize the setup.
-
+- `scripts/sync.mjs` reads Notion and the feeds and writes `src/data/site.json`. Notion images and files are downloaded into `public/media/` because Notion's own file links expire after an hour.
+- `src/components/` holds one file per screen of the pendant; `public/assets/pendant/` holds the original styles, sounds and scripts.
+- Old addresses (`/publications.html`, `/events.html`, `/showcase.html`, and paper links like `/#rose26-walking-packages`) still work.

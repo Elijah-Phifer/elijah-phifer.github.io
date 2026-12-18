@@ -1,0 +1,24 @@
+---
+import site from "../data/site.json";
+import Pendant from "../layouts/Pendant.astro";
+import Home from "../components/Home.astro";
+import Tandem from "../components/Tandem.astro";
+import About from "../components/About.astro";
+import Publications from "../components/Publications.astro";
+import Events from "../components/Events.astro";
+import Feed from "../components/Feed.astro";
+import Media from "../components/Media.astro";
+import Projects from "../components/Projects.astro";
+import Cv from "../components/Cv.astro";
+---
+<Pendant site={site}>
+  <Home site={site} />
+  <Tandem site={site} />
+  <About site={site} />
+  <Publications site={site} />
+  <Events site={site} />
+  <Feed site={site} />
+  <Media site={site} />
+  <Projects site={site} />
+  <Cv site={site} />
+</Pendant>

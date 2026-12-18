@@ -1,0 +1,25 @@
+---
+const { site } = Astro.props;
+const t = site.projects.find((x) => /tandem/i.test(x.name)) || {};
+const clips = ["run-program", "move-together", "ai-suggestion", "jog-joystick"];
+const captions = ["Run a program on the arm", "Move arms together", "Your AI partner suggests the next step", "Jog with the on-screen joystick"];
+---
+<section class="program program-tandem" id="prog-tandem" data-prog="tandem" data-label="TANDEM" data-count="channel">
+  <div class="tandem-stage" data-clips data-captions={captions.join("|")}>
+    {clips.map((c, i) => <img class={`clip${i === 0 ? " on" : ""}`} data-src={`/assets/pendant/clips/${c}.gif`} src={`/assets/pendant/clips/${c}.jpg`} data-still={`/assets/pendant/clips/${c}.jpg`} alt={`Tandem demo: ${c.replace(/-/g, " ")}`}>)}
+    <div class="tandem-caption" data-caption>{captions[0]}</div>
+    <div class="tandem-dots" data-dots>{clips.map((c, i) => <button type="button" aria-label={`Clip ${i + 1}`} class={i === 0 ? "on" : undefined}></button>)}</div>
+  </div>
+  <div class="tandem-info">
+    <img class="tandem-logo" src="/assets/pendant/tandem-logo.png" alt="">
+    <div>
+      <h2>Tandem <small>{[t.context, t.year].filter(Boolean).join(" · ")}</small></h2>
+      <p class="tandem-tag">Program cobots, <em>together.</em></p>
+      <p>{t.summary}</p>
+    </div>
+  </div>
+  <div class="channel-actions">
+    <a class="aqua-btn grey" href="#home" data-jog><i class="fas fa-chevron-left"></i> Menu</a>
+    <a class="aqua-btn" href={t.link || "https://riseatlsu.github.io/Tandem/"} target="_blank" rel="noopener" data-jog>Start <i class="fas fa-play"></i></a>
+  </div>
+</section>

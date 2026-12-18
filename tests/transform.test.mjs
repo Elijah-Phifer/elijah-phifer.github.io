@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mapPublication, mapNews, mapProject, mapMedia, mapProfile, parseAuthors, shown, siteSort, slugify } from "../scripts/lib/transform.mjs";
+import { rt, title, text, select, num, url, check, date, multi, page, heading, para, table, row, block } from "./helpers.mjs";
+
+test("authors: me in bold, corresponding mark, co-author links", () => {
+  const a = parseAuthors("Elijah Phifer, David Wright; April Wright#", { "April Wright": "https://example.org/april" });
+  assert.equal(a.length, 3);
+  assert.equal(a[0].me, true);
+  assert.equal(a[1].url, null);
+  assert.deepEqual(a[2], { name: "April Wright", corresponding: true, me: false, url: "https://example.org/april" });
+});
+
+test("publication: links, DOI, status, slug", () => {
+  const p = mapPublication(
+    page({
+      Title: title("The Walking Packages: A Survival Analysis of ROS Repositories"),
+      Authors: text("Juliana Freitas, Elijah Phifer"),
+      Venue: text("RoSE '26"),
+      "Venue details": text(", Vienna, 2026"),
+      Year: num(2026),
+      Status: select("Published"),
+      Award: text("Best Paper Award"),
+      PDF: url("https://example.org/paper.pdf"),
+      DOI: text("10.1234/abc"),
+      Code: url(null),
+      "Show on site": check(),
+    })
+  );
+  assert.equal(p.year, 2026);
+  assert.equal(p.status, "Published");
+  assert.equal(p.award, "Best Paper Award");
+  assert.equal(p.slug, slugify("The Walking Packages: A Survival Analysis of ROS Repositories"));
+  assert.deepEqual(p.links.map((l) => l.label), ["PDF", "DOI"]);
+  assert.equal(p.links[1].url, "https://doi.org/10.1234/abc");
+  assert.equal(p.authors[1].me, true);
+});
+
+test("news keeps links in the title and the Featured flag", () => {
+  const n = mapNews(page({ Title: title("Starting at ", rt("LSU", { href: "https://lsu.edu" })), Date: date("2025-08-25"), Featured: check() }));
+  assert.match(n.titleHtml, /<a href="https:\/\/lsu.edu"[^>]*>LSU<\/a>/);
+  assert.equal(n.featured, true);
+  assert.equal(n.date, "2025-08-25");
+});
+
+test("project and media rows", () => {
+  const pr = mapProject(page({ Name: title("Get-A-Grip"), Tags: multi("robotics", "hardware"), Order: num(4), Repo: url("https://github.com/x/y") }));
+  assert.deepEqual(pr.tags, ["robotics", "hardware"]);
+  assert.equal(pr.order, 4);
+  assert.equal(pr.repo, "https://github.com/x/y");
+  const m = mapMedia(page({ Title: title("STEM Day"), Kind: select("post"), Where: text("LinkedIn"), "Posted by": text("") }));
+  assert.equal(m.kind, "post");
+  assert.equal(m.where, "LinkedIn");
+});
+
+test("only rows with Show on site ticked are used", () => {
+  assert.equal(shown(page({ "Show on site": check(true) })), true);
+  assert.equal(shown(page({ "Show on site": check(false) })), false);
+  assert.equal(shown(page({ "Show on site": check(true) }, { in_trash: true })), false);
+});
+
+test("Order comes first, then newest", () => {
+  const out = siteSort([{ id: "a", date: "2024-01-01" }, { id: "b", date: "2026-01-01" }, { id: "c", date: "2020-01-01", order: 1 }]);
+  assert.deepEqual(out.map((x) => x.id), ["c", "b", "a"]);
+});
+
+test("profile page: details table, sections, co-authors", async () => {
+  const blocks = [
+    block("callout", { rich_text: [rt("How to edit")] }),
+    heading("Bio"),
+    para("I'm a PhD student at ", rt("LSU", { href: "https://lsu.edu" }), "."),
+    heading("Details"),
+    table(row("Field", "Value"), row("Name", "Elijah Phifer"), row("Email", "e@example.org"), row("GitHub", "Elijah-Phifer"), row("Substack", "https://x.substack.com/")),
+    heading("Positions"),
+    table(row("Position", "Logo"), row("Research Assistant", "LSU")),
+    heading("Education"),
+    table(row("School", "Position", "Dates", "Logo"), row("SELU", "B.S.", "2021 - 2025", "SELU")),
+    heading("Experience"),
+    table(row("Organization", "Role", "Dates", "Logo"), row("NRL", "Intern", "2024 - present", "NRL")),
+    heading("Awards"),
+    table(row("Year", "Award"), row("2026", "Best Paper")),
+    heading("Co-authors"),
+    table(row("Name", "Link"), row("April Wright", "https://example.org/a"), row("No Link", "")),
+  ];
+  const p = await mapProfile(blocks, null);
+  assert.equal(p.name, "Elijah Phifer");
+  assert.equal(p.email, "e@example.org");
+  assert.equal(p.substack, "https://x.substack.com");
+  assert.match(p.bioHtml, /<p>I'm a PhD student at <a href="https:\/\/lsu.edu"/);
+  assert.doesNotMatch(p.bioHtml, /How to edit/);
+  assert.deepEqual(p.positions, [{ name: "Research Assistant", logo: "/assets/images/badges/tiger_logo.png" }]);
+  assert.equal(p.education[0].logo, "/assets/images/badges/lion_logo.png");
+  assert.equal(p.experience[0].position, "Intern");
+  assert.deepEqual(p.awards, [{ date: "2026", name: "Best Paper" }]);
+  assert.deepEqual(p.coauthors, { "April Wright": "https://example.org/a" });
+});

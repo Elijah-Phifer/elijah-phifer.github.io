@@ -1,0 +1,43 @@
+---
+import { venueLine, legacyId, byYear, fmtCount } from "../lib/format.mjs";
+const { site } = Astro.props;
+const groups = byYear(site.publications);
+---
+<section class="program program-pubs" id="prog-publications" data-prog="publications" data-label="PAPERS" data-count={`${site.publications.length} papers`}>
+  <div class="list-head"><h2>Publications</h2><p><span class="author-me">Bold</span> = me · # corresponding author</p></div>
+  {groups.map(([year, items]) => (
+    <Fragment>
+      <h3 class="year-tab">{year}</h3>
+      <ol class="pubs">
+        {items.map((item) => {
+          const old = legacyId(item.title);
+          return (
+            <li class="glass pub" id={item.slug} data-jog tabindex="-1">
+              {old && old !== item.slug && <span class="anchor" id={old}></span>}
+              <div class="pub-title" set:html={item.titleHtml || item.title} />
+              <div class="pub-authors">
+                {item.authors.map((a, i) => {
+                  const nm = <Fragment>{a.name}{a.corresponding && <sup>#</sup>}</Fragment>;
+                  return (
+                    <Fragment>
+                      {a.me ? <span class="author-me">{nm}</span> : a.url ? <a href={a.url} target="_blank" rel="noopener">{nm}</a> : nm}
+                      {i < item.authors.length - 1 && ", "}
+                    </Fragment>
+                  );
+                })}
+              </div>
+              <div class="pub-venue" set:html={venueLine(item)} />
+              {(item.links.length > 0 || item.abstractHtml || item.citations) && (
+                <div class="pub-links">
+                  {item.links.map((l) => <a class="pill" href={l.url} target="_blank" rel="noopener">{l.label}</a>)}
+                  {item.citations ? <span class="pill pill-quiet" title="Citations counted by OpenAlex"><i class="fas fa-quote-right"></i> {fmtCount(item.citations)}</span> : null}
+                  {item.abstractHtml && <details><summary class="pill">Abstract</summary><div set:html={item.abstractHtml} /></details>}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </Fragment>
+  ))}
+</section>

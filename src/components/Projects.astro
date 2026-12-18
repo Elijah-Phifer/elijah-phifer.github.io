@@ -1,0 +1,37 @@
+---
+import { fmtCount } from "../lib/format.mjs";
+const { site } = Astro.props;
+---
+<section class="program program-projects" id="prog-projects" data-prog="projects" data-label="PROJECTS" data-count={`${site.projects.length} projects`}>
+  <div class="list-head"><h2>Projects</h2><p>Things I've built, from robot programming tools to 3D-printed hands.</p></div>
+  <div class="project-grid">
+    {site.projects.map((pr) => {
+      const ctx = [pr.context, pr.year].filter(Boolean).join(" · ");
+      if (/^tandem$/i.test(pr.name)) {
+        return (
+          <a class="glass card project featured" href="#tandem" id={`project-${pr.slug}`} data-jog>
+            <img class="project-shot" src={pr.image || "/assets/pendant/clips/move-together.jpg"} alt="" />
+            <div><span class="tag">Featured channel</span><h3>{pr.name}</h3><p class="ctx">{ctx}</p><p>{pr.summary}</p><span class="pill">Open channel <i class="fas fa-chevron-right"></i></span></div>
+          </a>
+        );
+      }
+      return (
+        <div class={`glass card project${pr.featured ? " is-featured" : ""}`} id={`project-${pr.slug}`} data-jog tabindex="-1">
+          {pr.image ? <img class="project-shot small" src={pr.image} alt="" loading="lazy" /> : <div class="project-icon" data-seed={pr.slug}><span>{pr.name.slice(0, 1)}</span></div>}
+          <h3>{pr.name}</h3>
+          {ctx && <p class="ctx">{ctx}</p>}
+          {pr.summary && <p>{pr.summary}</p>}
+          {pr.tags.length > 0 && <p class="tags">{pr.tags.map((t) => <span class="tag">{t}</span>)}</p>}
+          <p class="project-links">
+            {pr.link && <a class="pill" href={pr.link} target="_blank" rel="noopener">{pr.linkLabel || "Visit"} <i class="fas fa-arrow-up-right-from-square"></i></a>}
+            {pr.repo && (
+              <a class="pill" href={pr.repo} target="_blank" rel="noopener" title={pr.github?.description || "Code"}>
+                <i class="fab fa-github"></i> Code{pr.github?.stars ? <Fragment> · <i class="fas fa-star"></i> {fmtCount(pr.github.stars)}</Fragment> : null}
+              </a>
+            )}
+          </p>
+        </div>
+      );
+    })}
+  </div>
+</section>

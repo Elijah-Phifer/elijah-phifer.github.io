@@ -1,0 +1,62 @@
+---
+import { monthYear } from "../lib/format.mjs";
+const { site } = Astro.props;
+const p = site.profile;
+const news = site.news;
+---
+<section class="program program-about" id="prog-about" data-prog="about" data-label="ABOUT" data-count={`${news.length} news`}>
+  <div class="about-grid">
+    <div class="glass card id-card" data-jog>
+      <div class="portrait" style={p.photo ? `background-image:url('${p.photo}')` : undefined} role="img" aria-label={p.photoCaption || p.name}></div>
+      <h1>{p.name}</h1>
+      <ul class="positions">{p.positions.map((pos) => <li>{pos.logo && <img src={pos.logo} alt="" />}<span set:html={pos.nameHtml || pos.name} /></li>)}</ul>
+      <div class="links">
+        {p.email && <a class="icon-btn" href={`mailto:${p.email}`} title="Email"><i class="fas fa-envelope"></i></a>}
+        {p.scholar && <a class="icon-btn" href={`https://scholar.google.com/citations?user=${p.scholar}`} target="_blank" rel="noopener" title="Google Scholar"><i class="ai ai-google-scholar"></i></a>}
+        {p.orcid && <a class="icon-btn" href={`https://orcid.org/${p.orcid}`} target="_blank" rel="noopener" title="ORCID"><i class="ai ai-orcid"></i></a>}
+        {p.github && <a class="icon-btn" href={`https://github.com/${p.github}`} target="_blank" rel="noopener" title="GitHub"><i class="fab fa-github"></i></a>}
+        {p.linkedin && <a class="icon-btn" href={`https://www.linkedin.com/in/${p.linkedin}`} target="_blank" rel="noopener" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>}
+        {p.substack && <a class="icon-btn" href={p.substack} target="_blank" rel="noopener" title="Substack"><i class="fas fa-bookmark"></i></a>}
+        {p.youtube && <a class="icon-btn" href={`https://www.youtube.com/channel/${p.youtube}`} target="_blank" rel="noopener" title="YouTube"><i class="fab fa-youtube"></i></a>}
+        <a class="icon-btn" href="#cv" title="CV"><i class="fas fa-id-card"></i></a>
+      </div>
+    </div>
+    <div class="about-main">
+      <div class="glass card bio" data-jog set:html={p.bioHtml} />
+      {news.length > 0 && (
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-satellite-dish"></i> News</h3>
+          <ul class="news">
+            {news.slice(0, 8).map((n) => (
+              <li id={`news-${n.id.slice(0, 8)}`}>
+                <time>{monthYear(n.date)}</time>
+                <span>
+                  <Fragment set:html={n.titleHtml} />
+                  {n.featured && <Fragment> <span class="badge badge-info">Featured</span></Fragment>}
+                  {n.link && <Fragment> <a class="news-more" href={n.link} target="_blank" rel="noopener" aria-label="More"><i class="fas fa-arrow-up-right-from-square"></i></a></Fragment>}
+                  {n.bodyHtml && <details class="news-body"><summary>More</summary><div set:html={n.bodyHtml} /></details>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="two">
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-graduation-cap"></i> Education</h3>
+          {p.education.map((e) => <div class="org">{e.logo && <img src={e.logo} alt="" />}<div><b>{e.name}</b><span>{e.position}</span><time>{e.date}</time></div></div>)}
+        </div>
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-flask"></i> Experience</h3>
+          {p.experience.map((e) => <div class="org">{e.logo && <img src={e.logo} alt="" />}<div><b>{e.name}</b><span>{e.position}</span><time>{e.date}</time></div></div>)}
+        </div>
+      </div>
+      {p.awards.length > 0 && (
+        <div class="glass card" data-jog>
+          <h3><i class="fas fa-trophy"></i> Awards</h3>
+          <ul class="awards">{p.awards.map((a) => <li><time>{a.date}</time><span>{a.name}</span></li>)}</ul>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

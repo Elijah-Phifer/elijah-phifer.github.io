@@ -1,0 +1,65 @@
+# Builds elijahphifer.com from Notion and publishes it to GitHub Pages.
+# Runs every night, on every push to main, and whenever you press "Run workflow"
+# (or tap the "Publish site" Shortcut on your phone).
+name: Build and publish site
+
+on:
+  schedule:
+    - cron: "0 9 * * *"   # 3 AM Central (09:00 UTC; 4 AM during daylight time)
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Keep downloaded Notion images between runs so unchanged ones aren't fetched again.
+      - uses: actions/cache@v4
+        with:
+          path: public/media
+          key: media-${{ github.run_id }}
+          restore-keys: media-
+
+      - name: Pull content from Notion and feeds
+        run: npm run sync
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: npm test
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
