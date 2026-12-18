@@ -17,6 +17,7 @@ const sections = [
   ["cv", "CV"],
 ].filter(Boolean);
 const home = page === "home" ? "" : "/";
+import Scene from "../components/Scene.astro";
 ---
 <!DOCTYPE html>
 <html lang="en" data-theme="day" data-page={page}>
@@ -41,16 +42,7 @@ const home = page === "home" ? "" : "/";
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="scene" aria-hidden="true">
-    <div class="photo photo-day"></div>
-    <div class="photo photo-night"></div>
-    <div class="stars"></div>
-    <div class="rays"></div>
-    <div class="sun"><i></i><i></i><i></i></div>
-    <div class="moon"></div>
-    <div class="leaf"></div>
-    <div class="bubbles">{Array.from({ length: 7 }, () => <span></span>)}</div>
-  </div>
+  <Scene />
 
   {nav && (
     <header class="topbar">
