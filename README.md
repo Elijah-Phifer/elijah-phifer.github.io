@@ -61,5 +61,6 @@ npm run build     # static site in dist/
 
 - `scripts/sync.mjs` reads Notion and the feeds and writes `src/data/site.json`. Notion images and files are downloaded into `public/media/` because Notion's own file links expire after an hour.
 - `src/components/` holds one file per section of the page; `public/assets/site/` holds the styles, scripts (theme, sounds, boot screen) and CV fonts.
+- `public/assets/site/scene/` holds the sky photos: a meadow by day, a starry sky by night, a dewy leaf, water for the footer and bubbles behind the boot screen. They come from [Unsplash](https://unsplash.com/license), which allows free use with no credit needed (photo IDs: day 1634664125468-6583a2cda747, night 1761207280136-eb485a5c85c4, leaf 1446608943998-cbd52b140335, water 1601142754133-ae7aa279c3d5, bubbles 1791739566503-344839ac3e33). To swap one, replace the `.webp` file with the same name.
 - `npm run cv` needs XeLaTeX (`texlive-xetex texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern` on Ubuntu).
 - Old addresses (`/publications.html`, `/events.html`, `/showcase.html`, and paper links like `/#rose26-walking-packages`) still work.

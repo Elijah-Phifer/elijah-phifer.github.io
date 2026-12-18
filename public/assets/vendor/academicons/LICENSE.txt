@@ -1,0 +1,1 @@
+Academicons 1.9.1 by James Walsh. Font: SIL Open Font License 1.1. CSS: MIT License. https://github.com/jpswalsh/academicons

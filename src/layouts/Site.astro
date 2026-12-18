@@ -34,21 +34,22 @@ const home = page === "home" ? "" : "/";
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.1/css/academicons.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/vendor/academicons/css/academicons.min.css">
   <link rel="stylesheet" href="/assets/site/site.css">
   <slot name="head" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="scene" aria-hidden="true">
-    <div class="rays"></div>
-    <div class="sun"></div>
-    <div class="clouds">{Array.from({ length: 5 }, () => <span class="cloud"></span>)}</div>
+    <div class="photo photo-day"></div>
+    <div class="photo photo-night"></div>
     <div class="stars"></div>
+    <div class="rays"></div>
+    <div class="sun"><i></i><i></i><i></i></div>
     <div class="moon"></div>
-    <div class="bubbles">{Array.from({ length: 6 }, () => <span></span>)}</div>
-    <div class="hill"><div class="hill-back"></div><div class="hill-front"></div></div>
+    <div class="leaf"></div>
+    <div class="bubbles">{Array.from({ length: 7 }, () => <span></span>)}</div>
   </div>
 
   {nav && (
