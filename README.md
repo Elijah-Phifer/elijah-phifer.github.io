@@ -27,7 +27,7 @@ The site is light from 7 AM to 7 PM in the visitor's own time and dark the rest 
 
 ## The CV
 
-`npm run cv` writes `cv/build/cv.tex` from the Notion data and compiles it with XeLaTeX into `public/assets/images/etc/Elijah_Phifer_CV.pdf`, using the Wilson Resume layout in `cv/structure.tex` and the Erewhon fonts in `cv/fonts/`. The nightly run installs TeX Live first, so the PDF always matches the site. Papers still under review show as "Phifer, E., et al." The `/cv` page is the same CV in HTML, styled to match the PDF.
+`npm run cv` writes `cv/build/cv.tex` from the Notion data and compiles it with XeLaTeX into `public/assets/images/etc/Elijah_Phifer_CV.pdf`, using the Wilson Resume layout in `cv/structure.tex` and the Erewhon fonts in `cv/fonts/`. The nightly run installs TeX Live first (`scripts/install-latex.sh`, with the packages kept between runs). If that install fails, the site still publishes with an earlier PDF and the run shows a warning. Papers still under review show as "Phifer, E., et al." The `/cv` page is the same CV in HTML, styled to match the PDF.
 
 ## One-time setup
 
