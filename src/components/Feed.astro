@@ -6,32 +6,20 @@ const posts = site.media.filter((m) => !["event", "talk"].includes(m.kind));
 ---
 {posts.length > 0 && (
   <section class="section" id="posts" aria-labelledby="posts-h">
-    <header>
-      <h2 id="posts-h">Posts</h2>
-      {p.linkedin && <a class="aqua-btn small" href={`https://www.linkedin.com/in/${p.linkedin}`} target="_blank" rel="noopener"><i class="fab fa-linkedin-in"></i> Follow on LinkedIn</a>}
-    </header>
-    <div class="posts">
-      {posts.map((post) => (
-        <article class="glass card post" id={post.slug}>
-          <header class="post-head">
-            {post.postedBy ? (
-              <Fragment>
-                <span class="post-avatar other"><i class="fas fa-retweet"></i></span>
-                <div><b>{post.postedBy}</b><small>posted about my work · {longDate(post.date)}</small></div>
-              </Fragment>
-            ) : (
-              <Fragment>
-                <span class="post-avatar" style={p.photo ? `background-image:url('${p.photo}')` : undefined}></span>
-                <div><b>{p.name}</b><small>{longDate(post.date)}<span class="new" data-new={post.date} hidden>NEW</span></small></div>
-              </Fragment>
-            )}
-            <i class={`${brandIcon(post.where)} post-brand`} aria-hidden="true"></i>
-          </header>
-          {post.bodyHtml ? <div class="post-text clamp" set:html={post.bodyHtml} /> : <div class="post-text"><p>{post.title}</p></div>}
+    <h2 class="page-title" id="posts-h">Posts</h2>
+    {p.linkedin && <p class="lede">I post on <a href={`https://www.linkedin.com/in/${p.linkedin}`} target="_blank" rel="noopener">LinkedIn</a>. The highlights are here.</p>}
+    {posts.map((post) => (
+      <article class="post" id={post.slug}>
+        {post.postedBy
+          ? <span class="avatar other"><i class="fas fa-user" aria-hidden="true"></i></span>
+          : <span class="avatar">{p.photo && <img src={p.photo} alt="" />}</span>}
+        <div class="balloon">
+          <header><b>{post.postedBy || p.name}</b> <small>{post.postedBy && "about my work, "}{longDate(post.date)}</small><span class="new" data-new={post.date} hidden>New</span></header>
+          {post.bodyHtml ? <div set:html={post.bodyHtml} /> : <p>{post.title}</p>}
           {post.photos.slice(0, 1).map((ph) => <img class="post-img" loading="lazy" src={ph.src} alt={ph.caption || ""} />)}
-          {post.link && <footer><span></span><a class="pill" href={post.link} target="_blank" rel="noopener"><i class={brandIcon(post.where)}></i> Read{post.where ? ` on ${post.where}` : ""} <i class="fas fa-arrow-up-right-from-square"></i></a></footer>}
-        </article>
-      ))}
-    </div>
+          {post.link && <div class="btns"><a class="btn" href={post.link} target="_blank" rel="noopener"><i class={brandIcon(post.where)} aria-hidden="true"></i> Read{post.where ? ` on ${post.where}` : " the post"}</a></div>}
+        </div>
+      </article>
+    ))}
   </section>
 )}

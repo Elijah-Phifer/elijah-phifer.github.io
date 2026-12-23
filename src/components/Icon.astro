@@ -1,0 +1,5 @@
+---
+// A glossy icon from KDE's Oxygen set (LGPL, see public/assets/site/icons/COPYING.txt).
+const { name, size = 16 } = Astro.props;
+---
+<img class="ico" src={`/assets/site/icons/${name}.png`} width={size} height={size} alt="" />

@@ -3,20 +3,20 @@ import { longDate } from "../lib/format.mjs";
 const { site } = Astro.props;
 const events = site.media.filter((m) => m.kind === "event" || m.kind === "talk");
 ---
-<section class="section" id="events" aria-labelledby="events-h">
-  <header><h2 id="events-h">Events</h2><p>Talks, conferences and outreach, with photos.</p></header>
-  <div class="events">
-    {events.length === 0 && <div class="glass card empty"><i class="fas fa-camera-retro"></i><p>No events yet. Check back soon!</p></div>}
+{events.length > 0 && (
+  <section class="section" id="events" aria-labelledby="events-h">
+    <h2 class="page-title" id="events-h">Events</h2>
+    <p class="lede">Talks, conferences and outreach, with photos.</p>
     {events.map((e) => (
-      <article class="glass card event" id={e.slug}>
+      <article class="event" id={e.slug}>
         <h3>{e.title}</h3>
-        <p class="meta"><i class="far fa-calendar"></i> {longDate(e.date)}{e.where && <Fragment> · <i class="fas fa-location-dot"></i> {e.where}</Fragment>}{e.kind === "talk" && <Fragment> · <span class="tag">Talk</span></Fragment>}</p>
+        <p class="ctx">{[e.kind === "talk" && "Talk", longDate(e.date), e.where].filter(Boolean).join(" · ")}</p>
         {e.bodyHtml && <div class="desc" set:html={e.bodyHtml} />}
-        {e.link && <p><a class="pill" href={e.link} target="_blank" rel="noopener"><i class="fas fa-link"></i> More</a></p>}
+        {e.link && <div class="btns"><a class="btn" href={e.link} target="_blank" rel="noopener">More about this event</a></div>}
         {e.photos.length > 0 && (
           <div class="gallery">{e.photos.map((ph) => <a href={ph.src} target="_blank" title={ph.caption || ""}><img loading="lazy" src={ph.thumb || ph.src} alt={ph.caption || e.title} /></a>)}</div>
         )}
       </article>
     ))}
-  </div>
-</section>
+  </section>
+)}

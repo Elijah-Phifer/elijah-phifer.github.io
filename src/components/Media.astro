@@ -6,34 +6,32 @@ const { substack = [], youtube = [] } = site.feeds || {};
 ---
 {substack.length + youtube.length > 0 && (
   <section class="section" id="media" aria-labelledby="media-h">
-    <header><h2 id="media-h">Writing &amp; video</h2><p>New posts and videos show up here on their own each night.</p></header>
+    <h2 class="page-title" id="media-h">Writing and video</h2>
     {youtube.length > 0 && (
       <Fragment>
-        <h3 class="year-tab media-head"><i class="fab fa-youtube"></i> Videos</h3>
+        <h3 class="group">Videos</h3>
         <div class="video-grid">
           {youtube.slice(0, 6).map((v) => (
-            <a class="glass card video" href={v.link} target="_blank" rel="noopener">
+            <a class="video" href={v.link} target="_blank" rel="noopener">
               {v.thumb && <img loading="lazy" src={v.thumb} alt="" />}
-              <b>{v.title}<span class="new" data-new={v.date} hidden>NEW</span></b><small>{longDate(v.date)}</small>
+              <b>{v.title}<span class="new" data-new={v.date} hidden>New</span></b><small>{longDate(v.date)}</small>
             </a>
           ))}
         </div>
-        {p.youtube && <p><a class="pill" href={`https://www.youtube.com/channel/${p.youtube}`} target="_blank" rel="noopener">All videos <i class="fas fa-arrow-up-right-from-square"></i></a></p>}
+        {p.youtube && <div class="btns"><a class="btn" href={`https://www.youtube.com/channel/${p.youtube}`} target="_blank" rel="noopener">All videos</a></div>}
       </Fragment>
     )}
     {substack.length > 0 && (
       <Fragment>
-        <h3 class="year-tab media-head"><i class="fas fa-bookmark"></i> Writing</h3>
-        <div class="writing">
-          {substack.slice(0, 6).map((s) => (
-            <article class="glass card">
-              <h4><a href={s.link} target="_blank" rel="noopener">{s.title}</a><span class="new" data-new={s.date} hidden>NEW</span></h4>
-              <p class="meta">{longDate(s.date)}</p>
-              {s.summary && <p>{s.summary}</p>}
-            </article>
-          ))}
-        </div>
-        {p.substack && <p><a class="pill" href={p.substack} target="_blank" rel="noopener">Subscribe <i class="fas fa-arrow-up-right-from-square"></i></a></p>}
+        <h3 class="group">Writing</h3>
+        {substack.slice(0, 6).map((s) => (
+          <article class="event">
+            <h3><a href={s.link} target="_blank" rel="noopener">{s.title}</a><span class="new" data-new={s.date} hidden>New</span></h3>
+            <p class="ctx">{longDate(s.date)}</p>
+            {s.summary && <p>{s.summary}</p>}
+          </article>
+        ))}
+        {p.substack && <div class="btns"><a class="btn" href={p.substack} target="_blank" rel="noopener">Subscribe</a></div>}
       </Fragment>
     )}
   </section>

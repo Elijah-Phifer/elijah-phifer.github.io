@@ -3,11 +3,7 @@ import site from "../data/site.json";
 import Site from "../layouts/Site.astro";
 ---
 <Site site={site} title="Page not found" page="404">
-  <main id="main">
-    <div class="glass fault">
-      <h1>404</h1>
-      <p><b>This page isn't here.</b><br>It may have moved when the site was redesigned.</p>
-      <p><a class="aqua-btn" href="/">Go to the home page</a></p>
-    </div>
-  </main>
+  <h2 class="page-title">This page isn't here</h2>
+  <p>It may have moved when the site was redesigned.</p>
+  <div class="btns"><a class="gel" href="/">Go to the home page</a></div>
 </Site>

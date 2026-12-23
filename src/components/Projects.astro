@@ -1,52 +1,67 @@
 ---
 import { fmtCount } from "../lib/format.mjs";
+import Icon from "./Icon.astro";
 const { site } = Astro.props;
 const tandem = site.projects.find((x) => /^tandem$/i.test(x.name));
 const rest = site.projects.filter((x) => x !== tandem);
 const clips = ["run-program", "move-together", "ai-suggestion", "jog-joystick"];
 const captions = ["Run a program on the arm", "Move arms together", "Your AI partner suggests the next step", "Jog with the on-screen joystick"];
+// A glossy icon for each project without a picture, guessed from its name and tags.
+const iconFor = (pr) => {
+  const t = `${pr.name} ${pr.tags.join(" ")}`.toLowerCase();
+  if (/crypto|security/.test(t)) return "preferences-desktop-cryptography";
+  if (/robot|hardware/.test(t)) return "applications-engineering";
+  if (/education|study/.test(t)) return "applications-education";
+  if (/planet|sim|orbit|science/.test(t)) return "applications-science";
+  return "applications-development";
+};
 ---
 <section class="section" id="projects" aria-labelledby="projects-h">
-  <header><h2 id="projects-h">Projects</h2><p>Things I've built, from robot programming tools to 3D-printed hands.</p></header>
+  <h2 class="page-title" id="projects-h">Projects</h2>
+  <p class="lede">Things I've built, from robot programming tools to 3D-printed hands.</p>
   {tandem && (
-    <article class="glass featured" id="tandem">
-      <div class="stage" data-clips data-captions={captions.join("|")}>
-        {clips.map((c, i) => <img class={`clip${i === 0 ? " on" : ""}`} data-src={`/assets/site/clips/${c}.gif`} src={`/assets/site/clips/${c}.jpg`} alt={i === 0 ? "Tandem demo clips" : ""} loading="lazy">)}
-        <span class="live"><i></i>LIVE DEMO</span>
-        <div class="stage-caption" data-caption>{captions[0]}</div>
-        <div class="dots" data-dots>{clips.map((c, i) => <button type="button" aria-label={`Show clip ${i + 1}`} class={i === 0 ? "on" : undefined}></button>)}</div>
+    <article class="featured" id="tandem">
+      <div class="player" data-clips data-captions={captions.join("|")}>
+        <div class="screen">
+          {clips.map((c, i) => <img class={`clip${i === 0 ? " on" : ""}`} data-src={`/assets/site/clips/${c}.gif`} src={`/assets/site/clips/${c}.jpg`} alt={i === 0 ? "Tandem demo clips" : ""} loading="lazy">)}
+        </div>
+        <div class="controls">
+          <button type="button" class="skip-btn" data-prev aria-label="Previous clip"><i class="fas fa-backward-step" aria-hidden="true"></i></button>
+          <button type="button" class="play-btn" data-play aria-label="Pause"><i class="fas fa-pause" aria-hidden="true"></i></button>
+          <button type="button" class="skip-btn" data-next aria-label="Next clip"><i class="fas fa-forward-step" aria-hidden="true"></i></button>
+          <span data-caption>{captions[0]}</span><small data-count>1 of {clips.length}</small>
+        </div>
       </div>
       <div class="featured-info">
-        <span class="tag">Featured</span>
-        <h3><img src="/assets/site/tandem-logo.png" alt="" />{tandem.name}</h3>
-        <p class="slogan">Program cobots, <em>together.</em></p>
+        <h3><img src="/assets/site/tandem-logo.png" alt="" width="48" height="48" />{tandem.name}</h3>
         {(tandem.context || tandem.year) && <p class="ctx">{[tandem.context, tandem.year].filter(Boolean).join(" · ")}</p>}
         <p>{tandem.summary}</p>
-        <div class="hero-actions">
-          <a class="aqua-btn" href={tandem.link || "https://riseatlsu.github.io/Tandem/"} target="_blank" rel="noopener">Try it <i class="fas fa-play"></i></a>
-          {tandem.repo && <a class="aqua-btn grey small" href={tandem.repo} target="_blank" rel="noopener"><i class="fab fa-github"></i> Code</a>}
+        <div class="btns">
+          <a class="gel" href={tandem.link || "https://riseatlsu.github.io/Tandem/"} target="_blank" rel="noopener">Try Tandem</a>
+          {tandem.repo && <a class="btn" href={tandem.repo} target="_blank" rel="noopener"><Icon name="text-x-script" /> Code</a>}
         </div>
       </div>
     </article>
   )}
-  <div class="project-grid">
+  <h3 class="group">More projects</h3>
+  <div class="tiles">
     {rest.map((pr) => {
       const ctx = [pr.context, pr.year].filter(Boolean).join(" · ");
       return (
-        <article class="glass card project" id={`project-${pr.slug}`}>
-          {pr.image ? <img class="project-shot" src={pr.image} alt="" loading="lazy" /> : <div class="project-icon" aria-hidden="true"><span>{pr.name.slice(0, 1)}</span></div>}
-          <h3>{pr.name}</h3>
-          {ctx && <p class="ctx">{ctx}</p>}
-          {pr.summary && <p>{pr.summary}</p>}
-          {pr.tags.length > 0 && <p class="tags">{pr.tags.map((t) => <span class="tag">{t}</span>)}</p>}
-          <p class="project-links">
-            {pr.link && <a class="pill" href={pr.link} target="_blank" rel="noopener">{pr.linkLabel || "Visit"} <i class="fas fa-arrow-up-right-from-square"></i></a>}
-            {pr.repo && (
-              <a class="pill" href={pr.repo} target="_blank" rel="noopener" title={pr.github?.description || "Code"}>
-                <i class="fab fa-github"></i> Code{pr.github?.stars ? <Fragment> · <i class="fas fa-star"></i> {fmtCount(pr.github.stars)}</Fragment> : null}
-              </a>
+        <article class="project" id={`project-${pr.slug}`}>
+          {pr.image ? <img class="project-shot" src={pr.image} alt="" loading="lazy" /> : <Icon name={iconFor(pr)} size={56} />}
+          <div>
+            <h4>{pr.name}</h4>
+            {ctx && <p class="ctx">{ctx}</p>}
+            {pr.summary && <p>{pr.summary}</p>}
+            {(pr.link || pr.repo) && (
+              <div class="btns">
+                {pr.link && <a class="btn" href={pr.link} target="_blank" rel="noopener"><Icon name="text-html" /> {pr.linkLabel || "Visit"}</a>}
+                {pr.repo && <a class="btn" href={pr.repo} target="_blank" rel="noopener" title={pr.github?.description || "Code"}><Icon name="text-x-script" /> Code</a>}
+                {pr.github?.stars ? <span class="quiet"><Icon name="rating" /> {fmtCount(pr.github.stars)} on GitHub</span> : null}
+              </div>
             )}
-          </p>
+          </div>
         </article>
       );
     })}

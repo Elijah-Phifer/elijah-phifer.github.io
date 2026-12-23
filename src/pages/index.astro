@@ -10,14 +10,14 @@ import Media from "../components/Media.astro";
 import Cv from "../components/Cv.astro";
 ---
 <Site site={site}>
-  <main id="main">
-    <About site={site} />
-    <Publications site={site} />
-    <Projects site={site} />
-    <Events site={site} />
-    <Feed site={site} />
-    <Media site={site} />
+  <About site={site} />
+  <Publications site={site} />
+  <Projects site={site} />
+  <Events site={site} />
+  <Feed site={site} />
+  <Media site={site} />
+  <section class="section" id="cv" aria-labelledby="cv-h">
+    <h2 class="page-title" id="cv-h">Curriculum vitae</h2>
     <Cv site={site} />
-  </main>
-  <footer class="site-foot">Updated from Notion every night · <a href="/cv">CV</a> · <a href={`mailto:${site.profile.email}`}>Email</a></footer>
+  </section>
 </Site>

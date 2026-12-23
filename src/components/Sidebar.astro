@@ -1,0 +1,27 @@
+---
+// The left column: photo, positions, contact links and downloads. Stays put while the tabs change.
+import Icon from "./Icon.astro";
+const { site, home = "" } = Astro.props;
+const p = site.profile;
+const pdf = site.cvPdf || p.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
+const social = [
+  p.github && ["gh", "fab fa-github", "GitHub", `https://github.com/${p.github}`],
+  p.linkedin && ["li", "fab fa-linkedin-in", "LinkedIn", `https://www.linkedin.com/in/${p.linkedin}`],
+  p.scholar && ["gs", "ai ai-google-scholar", "Google Scholar", `https://scholar.google.com/citations?user=${p.scholar}`],
+  p.orcid && ["or", "ai ai-orcid", "ORCID", `https://orcid.org/${p.orcid}`],
+  p.substack && ["ss", "fas fa-bookmark", "Substack", p.substack],
+  p.youtube && ["yt", "fab fa-youtube", "YouTube", `https://www.youtube.com/channel/${p.youtube}`],
+].filter(Boolean);
+---
+<aside class="side" aria-label="Profile and links">
+  <div class="user-tile">{p.photo && <img src={p.photo} alt={`Portrait of ${p.name}`} width="180" height="180" />}</div>
+  <ul class="positions">{p.positions.map((pos) => <li><span set:html={pos.nameHtml || pos.name} /></li>)}</ul>
+  <a class="gel" href={`${home}#cv`}><Icon name="x-office-address-book" size={24} /> View my CV</a>
+  <h2>Contact</h2>
+  <ul class="tasks">
+    {p.email && <li><a href={`mailto:${p.email}`}><Icon name="internet-mail" size={20} /> Email me</a></li>}
+    {social.map(([k, icon, label, href]) => <li><a href={href} target="_blank" rel="noopener"><span class={`tile tile-${k}`}><i class={icon} aria-hidden="true"></i></span> {label}</a></li>)}
+  </ul>
+  <h2>Downloads</h2>
+  <ul class="tasks"><li><a href={pdf} download><Icon name="application-pdf" size={20} /> CV (PDF)</a></li></ul>
+</aside>

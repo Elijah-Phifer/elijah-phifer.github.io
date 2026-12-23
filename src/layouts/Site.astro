@@ -1,23 +1,25 @@
 ---
-// The page shell: sky, top bar with section pills, music and theme buttons, boot screen.
-import Boot from "../components/Boot.astro";
+// The page shell: one Aero glass window holding the title, the tab bar, the sidebar and the current tab.
 import { stripHtml } from "../lib/format.mjs";
-const { site, title, page = "home", nav = true } = Astro.props;
+import Scene from "../components/Scene.astro";
+import Sidebar from "../components/Sidebar.astro";
+import Icon from "../components/Icon.astro";
+const { site, title, page = "home" } = Astro.props;
 const p = site.profile;
 const description = stripHtml(p.bioHtml).split(/\s+/).slice(0, 40).join(" ");
 const hasMedia = (site.feeds?.substack?.length || 0) + (site.feeds?.youtube?.length || 0) > 0;
-const hasPosts = site.media.some((m) => !["event", "talk"].includes(m.kind));
+const isEvent = (m) => ["event", "talk"].includes(m.kind);
+// Events, Posts and Media only get a tab once there is something in them.
 const sections = [
-  ["about", "About"],
-  ["publications", "Papers"],
-  ["projects", "Projects"],
-  ["events", "Events"],
-  hasPosts && ["posts", "Posts"],
-  hasMedia && ["media", "Media"],
-  ["cv", "CV"],
+  ["about", "Home", "user-home"],
+  ["publications", "Papers", "x-office-document"],
+  ["projects", "Projects", "applications-development"],
+  site.media.some(isEvent) && ["events", "Events", "office-calendar"],
+  site.media.some((m) => !isEvent(m)) && ["posts", "Posts", "akregator"],
+  hasMedia && ["media", "Media", "applications-multimedia"],
+  ["cv", "CV", "x-office-address-book"],
 ].filter(Boolean);
 const home = page === "home" ? "" : "/";
-import Scene from "../components/Scene.astro";
 ---
 <!DOCTYPE html>
 <html lang="en" data-theme="day" data-page={page}>
@@ -26,44 +28,49 @@ import Scene from "../components/Scene.astro";
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title ? `${title} · ${p.name}` : p.name}</title>
   <meta name="description" content={description}>
-  <meta name="theme-color" content="#5ab8f5">
+  <meta name="theme-color" content="#3aa0e8">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="canonical" href={`https://elijahphifer.com${page === "home" ? "/" : `/${page}`}`}>
   <meta property="og:title" content={title ? `${title} · ${p.name}` : p.name}>
   <meta property="og:description" content={description}>
   {p.photo && <meta property="og:image" content={new URL(p.photo, "https://elijahphifer.com").href}>}
   <script is:inline src="/assets/site/theme.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/site/fonts/selawk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="/assets/vendor/academicons/css/academicons.min.css">
+  <link rel="stylesheet" href="/assets/site/cv.css">
   <link rel="stylesheet" href="/assets/site/site.css">
-  <slot name="head" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <Scene />
-
-  {nav && (
-    <header class="topbar">
-      <a class="brand" href={`${home}#about`}><span class="orb"></span><span>{p.name}</span></a>
-      <nav class="nav" aria-label="Sections">
-        {sections.map(([id, label]) => <a href={`${home}#${id}`}>{label}</a>)}
-      </nav>
-      <div class="tools">
-        {page === "home" && (
-          <button class="round-btn" id="music-btn" type="button" aria-pressed="true" aria-label="Music on or off">
-            <i class="fas fa-music"></i><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          </button>
-        )}
-        <button class="round-btn" id="theme-btn" type="button" aria-label="Switch light or dark"><i class="fas fa-sun"></i></button>
+  <div class="window">
+    <header class="titlebar">
+      <a class="brand" href={`${home}#about`} aria-label={`${p.name}, home`}><img src="/assets/site/orb.svg" alt="" width="64" height="64" /></a>
+      <div class="name">
+        {page === "cv" ? <p class="h1">{p.name}</p> : <h1>{p.name}</h1>}
+        {p.tagline && <p class="tagline">{p.tagline}</p>}
       </div>
+      <div class="tools">
+        {page === "home" && <button class="btn" id="music-btn" type="button" aria-pressed="false"><Icon name="audio-volume-muted" size={20} /><span>Music</span></button>}
+        <button class="btn" id="theme-btn" type="button"><Icon name="weather-clear" size={20} /><span>Day</span></button>
+      </div>
+      <img class="morpho" src="/assets/site/scene/morpho1.webp" alt="" width="104" height="67" />
     </header>
-  )}
-
-  <slot />
-
-  {page === "home" && <Boot site={site} />}
+    <nav class="tabs" aria-label="Sections">
+      {sections.map(([id, label, icon]) => <a href={`${home}#${id}`} data-tab={id} aria-current={page === id ? "page" : undefined}><Icon name={icon} size={24} /><span>{label}</span></a>)}
+    </nav>
+    <div class="client">
+      <Sidebar site={site} home={home} />
+      <main id="main" tabindex="-1"><slot /></main>
+    </div>
+    <footer class="statusbar">
+      <span>Updated from Notion every night</span>
+      <span>Icons by <a href="https://github.com/KDE/oxygen-icons" target="_blank" rel="noopener">KDE Oxygen</a>, glass after <a href="https://github.com/khang-nd/7.css" target="_blank" rel="noopener">7.css</a></span>
+    </footer>
+  </div>
   {page === "home" && <script is:inline src="/assets/site/sound.js"></script>}
   <script is:inline src="/assets/site/site.js"></script>
 </body>

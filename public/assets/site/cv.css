@@ -1,11 +1,9 @@
-/* The /cv page: a letter-size sheet set like the LaTeX CV (Wilson Resume template, Erewhon 10pt, slate blue headings). */
+/* The CV tab and the /cv page: a letter-size sheet set like the LaTeX CV (Wilson Resume template, Erewhon 10pt, slate blue headings). */
 @font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-Italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Erewhon"; src: url("fonts/Erewhon-BoldItalic.otf") format("opentype"); font-weight: 700; font-style: italic; font-display: swap; }
 
-.cv-main { display: block; width: min(8.5in, calc(100vw - 24px)); }
-.cv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 .sheet { --slate: #2b3857; background: #fff; color: #000; padding: 1in; border-radius: 4px; box-shadow: 0 2px 6px rgba(9,45,99,0.12), 0 24px 60px rgba(9,45,99,0.28);
   font: 400 10pt/1.25 "Erewhon", "Palatino Linotype", Palatino, Georgia, serif; -webkit-font-smoothing: auto; }
 .sheet a { color: #000; text-decoration: none; }
@@ -36,9 +34,5 @@
 }
 @page { size: letter; margin: 1in; }
 @media print {
-  .cv-actions, .topbar, .scene { display: none !important; }
-  body { background: #fff !important; }
-  main.cv-main { width: auto; padding: 0; margin: 0; }
-  .sheet { padding: 0; box-shadow: none; border-radius: 0; }
   .cv-sec h2, .cv-sec h3 { break-after: avoid; } .cv-pub, .cv-entry, .cv-edu { break-inside: avoid; }
 }

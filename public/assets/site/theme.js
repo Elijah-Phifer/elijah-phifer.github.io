@@ -36,12 +36,8 @@
   if (w.document) {
     var root = w.document.documentElement;
     root.dataset.theme = api.current();
-    var booted = false;
-    try { booted = !!w.sessionStorage.getItem("ep-booted"); } catch (e) {}
-    if (root.dataset.page === "home" && !booted && w.location.hash.length < 2) {
-      root.classList.add("booting");
-      // If the page script never arrives, don't leave the boot screen up.
-      w.setTimeout(function () { if (!w.EPSiteReady) root.classList.remove("booting"); }, 5000);
-    }
+    root.classList.add("js"); // lets the CSS show one tab at a time; without scripts every section shows
+    // If the page script never arrives, show everything rather than an empty window.
+    w.setTimeout(function () { if (!w.EPSiteReady) root.classList.remove("js"); }, 5000);
   }
 })(typeof window !== "undefined" ? window : globalThis);

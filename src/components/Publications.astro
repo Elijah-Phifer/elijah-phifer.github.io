@@ -1,39 +1,45 @@
 ---
 import { venueLine, legacyId, byYear, fmtCount } from "../lib/format.mjs";
+import Icon from "./Icon.astro";
 const { site } = Astro.props;
 const groups = byYear(site.publications);
+const linkIcon = (label) => (/pdf|preprint/i.test(label) ? "application-pdf" : /code/i.test(label) ? "text-x-script" : "text-html");
 ---
 <section class="section" id="publications" aria-labelledby="publications-h">
-  <header><h2 id="publications-h">Publications</h2><p><span class="author-me">Bold</span> is me · # marks the corresponding author</p></header>
+  <h2 class="page-title" id="publications-h">Papers</h2>
+  <p class="lede"><b>Bold</b> is me. # marks the corresponding author.</p>
   {groups.map(([year, items]) => (
     <Fragment>
-      <h3 class="year-tab">{year}</h3>
+      <h3 class="group">{year}</h3>
       <ol class="pubs">
         {items.map((item) => {
           const old = legacyId(item.title);
           return (
-            <li class="glass pub" id={item.slug}>
+            <li class="pub" id={item.slug}>
               {old && old !== item.slug && <span class="anchor" id={old}></span>}
-              <div class="pub-title" set:html={item.titleHtml || item.title} />
-              <div class="pub-authors">
-                {item.authors.map((a, i) => {
-                  const nm = <Fragment>{a.name}{a.corresponding && <sup>#</sup>}</Fragment>;
-                  return (
-                    <Fragment>
-                      {a.me ? <span class="author-me">{nm}</span> : a.url ? <a href={a.url} target="_blank" rel="noopener">{nm}</a> : nm}
-                      {i < item.authors.length - 1 && ", "}
-                    </Fragment>
-                  );
-                })}
-              </div>
-              <div class="pub-venue" set:html={venueLine(item)} />
-              {(item.links.length > 0 || item.abstractHtml || item.citations) && (
-                <div class="pub-links">
-                  {item.links.map((l) => <a class="pill" href={l.url} target="_blank" rel="noopener">{l.label}</a>)}
-                  {item.citations ? <span class="pill pill-quiet" title="Citations counted by OpenAlex"><i class="fas fa-quote-right"></i> {fmtCount(item.citations)}</span> : null}
-                  {item.abstractHtml && <details><summary class="pill">Abstract</summary><div set:html={item.abstractHtml} /></details>}
+              <Icon name="x-office-document" size={40} />
+              <div>
+                <h4 set:html={item.titleHtml || item.title} />
+                <div class="pub-authors">
+                  {item.authors.map((a, i) => {
+                    const nm = <Fragment>{a.name}{a.corresponding && <sup>#</sup>}</Fragment>;
+                    return (
+                      <Fragment>
+                        {a.me ? <b>{nm}</b> : a.url ? <a href={a.url} target="_blank" rel="noopener">{nm}</a> : nm}
+                        {i < item.authors.length - 1 && ", "}
+                      </Fragment>
+                    );
+                  })}
                 </div>
-              )}
+                <div class="pub-venue" set:html={venueLine(item)} />
+                {(item.links.length > 0 || item.citations > 0) && (
+                  <div class="btns">
+                    {item.links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener"><Icon name={linkIcon(l.label)} /> {l.label}</a>)}
+                    {item.citations ? <span class="quiet" title="Citations counted by OpenAlex">{fmtCount(item.citations)} {item.citations === 1 ? "citation" : "citations"}</span> : null}
+                  </div>
+                )}
+                {item.abstractHtml && <details class="more"><summary>Abstract</summary><div set:html={item.abstractHtml} /></details>}
+              </div>
             </li>
           );
         })}

@@ -1,140 +1,130 @@
-/* elijahphifer.com: day/night theme by the clock, music and click sounds, Tandem clips, nav highlight, boot screen. */
+/* elijahphifer.com: tabs, day/night theme by the clock, music and click sounds, Tandem player. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var S = window.EPSound;
-  var root = document.documentElement, body = document.body;
+  var root = document.documentElement;
   window.EPSiteReady = true;
+  root.classList.add("js");
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function icon(btn, name) { $("img", btn).src = "/assets/site/icons/" + name + ".png"; }
 
   // ---- Theme: light from 7 AM to 7 PM local time, dark otherwise. --------------------------------
-  // The sun/moon button overrides it until the next 7 AM or 7 PM, then the clock takes over again.
-  var T = window.EPTheme;
+  // The button overrides it until the next 7 AM or 7 PM, then the clock takes over again.
+  var T = window.EPTheme, themeBtn = $("#theme-btn");
   function paintTheme() {
-    var t = T.current();
-    root.dataset.theme = t;
-    var b = $("#theme-btn");
-    if (b) {
-      b.innerHTML = t === "night" ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
-      b.title = t === "night" ? "Dark mode (switch to light)" : "Light mode (switch to dark)";
-      b.setAttribute("aria-label", b.title);
-    }
-    var m = $('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "night" ? "#0d1d48" : "#5ab8f5");
+    var night = T.current() === "night";
+    root.dataset.theme = night ? "night" : "day";
+    icon(themeBtn, night ? "weather-clear-night" : "weather-clear");
+    $("span", themeBtn).textContent = night ? "Night" : "Day";
+    themeBtn.title = night ? "Switch to day" : "Switch to night";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
+    $('meta[name="theme-color"]').setAttribute("content", night ? "#05242c" : "#3aa0e8");
   }
   paintTheme();
   setInterval(paintTheme, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) paintTheme(); });
-  var themeBtn = $("#theme-btn");
-  if (themeBtn) themeBtn.addEventListener("click", function () {
-    T.override(T.current() === "night" ? "day" : "night"); paintTheme(); S && S.sfx.press();
-  });
+  themeBtn.addEventListener("click", function () { T.override(T.current() === "night" ? "day" : "night"); paintTheme(); });
 
-  if (!S) return; // the CV page loads only the theme part
+  $$("[data-print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
 
-  // ---- Music and clicks ------------------------------------------------------------------------
-  var musicBtn = $("#music-btn");
-  function soundUi(st) {
-    musicBtn.setAttribute("aria-pressed", String(st.music));
-    musicBtn.title = st.music ? "Music on (M to turn off)" : "Music off (M to turn on)";
-    body.classList.toggle("music-on", st.playing);
+  // ---- Tabs: each section is a tab, and the address (#projects) says which one is open. ----------
+  // An address can also point at something inside a tab, such as one paper: that tab opens and scrolls to it.
+  var sections = $$(".section"), tabs = $$(".tabs a"), siteTitle = document.title;
+  var ALIAS = { home: "about", feed: "posts", prog: "about" }; // addresses from the older site
+  function open(id) {
+    sections.forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    tabs.forEach(function (a) { if (a.dataset.tab === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    var name = (tabs.filter(function (a) { return a.dataset.tab === id; })[0] || {}).textContent || "";
+    document.title = id === "about" ? siteTitle : name.trim() + " · " + siteTitle;
+    root.dataset.tab = id;
   }
-  S.onChange(soundUi); soundUi(S.state());
-  function toggleMusic() { S.setMusic(!S.state().music); S.sfx.press(); }
-  musicBtn.addEventListener("click", toggleMusic);
-  ["pointerdown", "keydown"].forEach(function (ev) {
-    window.addEventListener(ev, function () { if (!booting) S.unlock(); }, { passive: true });
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.target.matches && e.target.matches("input, textarea, select")) return;
-    if (booting) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); finishBoot(true); } else if (e.key === "Escape") finishBoot(false); return; }
-    if ((e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey) toggleMusic();
-  });
-  $$(".nav a, .aqua-btn, .icon-btn, .pill").forEach(function (el) { el.addEventListener("click", function () { S.sfx.press(); }); });
-  $$(".nav a").forEach(function (el) { el.addEventListener("mouseenter", function () { S.sfx.tick(); }); });
-
-  // ---- Tandem clips: crossfading GIF loops that play only while on screen -----------------------
-  $$("[data-clips]").forEach(function (box) {
-    var imgs = $$(".clip", box), dots = $$("[data-dots] button", box), cap = $("[data-caption]", box);
-    var caps = (box.dataset.captions || "").split("|"), i = 0, timer = null, loaded = false;
-    function show(n) {
-      i = (n + imgs.length) % imgs.length;
-      imgs.forEach(function (im, k) { im.classList.toggle("on", k === i); });
-      dots.forEach(function (d, k) { d.classList.toggle("on", k === i); });
-      if (cap && caps[i]) cap.textContent = caps[i];
-    }
-    function play() {
-      if (timer || reduced) return;
-      if (!loaded) { loaded = true; imgs.forEach(function (im) { im.src = im.dataset.src; }); }
-      timer = setInterval(function () { show(i + 1); }, 5200);
-    }
-    function pause() { clearInterval(timer); timer = null; }
-    dots.forEach(function (d, k) { d.addEventListener("click", function () { show(k); pause(); play(); S.sfx.tick(); }); });
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? play() : pause(); }); }, { threshold: 0.3 }).observe(box);
-    } else play();
-  });
-
-  // ---- Highlight the section in view ----------------------------------------------------------
-  var links = {};
-  $$(".nav a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
-  var visible = {};
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { visible[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
-      var best = null, bestR = 0;
-      Object.keys(visible).forEach(function (k) { if (visible[k] > bestR) { bestR = visible[k]; best = k; } });
-      Object.keys(links).forEach(function (k) { links[k].classList.toggle("active", k === best); });
-      var a = best && links[best];
-      if (a && a.scrollIntoView && a.parentNode.scrollWidth > a.parentNode.clientWidth) a.parentNode.scrollTo({ left: a.offsetLeft - 40, behavior: "smooth" });
-    }, { rootMargin: "-80px 0px -45% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
-    Object.keys(links).forEach(function (k) { var s = document.getElementById(k); if (s) io.observe(s); });
+  function target() {
+    var h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    var el = h && document.getElementById(ALIAS[h] || h);
+    var sec = el && el.closest(".section");
+    return sec ? { section: sec, el: el } : { section: sections[0], el: sections[0] };
+  }
+  function toTop() {
+    // Keep the tab bar in view when it already is; otherwise bring it back to the top of the screen.
+    var bar = $(".tabs"), top = bar.getBoundingClientRect().top;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top - 8, behavior: "instant" });
+  }
+  function route(first) {
+    if (location.hash === "#main") return;
+    var t = target();
+    open(t.section.id);
+    if (t.el !== t.section) t.el.scrollIntoView({ block: "start" });
+    else if (first) window.scrollTo(0, 0);
+    else toTop();
+  }
+  if (sections.length) {
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.getAttribute("href") === "#main") return;
+      e.preventDefault();
+      if (location.hash !== a.getAttribute("href")) history.pushState(null, "", a.getAttribute("href"));
+      route();
+    });
+    window.addEventListener("popstate", function () { route(); });
+    window.addEventListener("hashchange", function () { route(); });
+    route(true);
   }
 
-  // Old addresses from the pendant site (#home, #feed, #tandem) still land in the right place.
-  var ALIAS = { home: "about", feed: "posts", prog: "about" };
-  function route() {
-    var h = decodeURIComponent(location.hash.slice(1));
-    if (ALIAS[h]) { history.replaceState(null, "", "#" + ALIAS[h]); var t = document.getElementById(ALIAS[h]); if (t) t.scrollIntoView(); }
-  }
-  window.addEventListener("hashchange", route);
-  route();
-
-  // ---- NEW badge for posts and media from the last two weeks ------------------------------------
+  // ---- "New" badge for posts and media from the last two weeks -----------------------------------
   $$("[data-new]").forEach(function (el) {
     var t = Date.parse(el.dataset.new + "T12:00:00");
     if (t && Date.now() - t < 14 * 864e5) el.hidden = false;
   });
 
-  // ---- Boot screen (once per browser session) ------------------------------------------------
-  var booting = false, bootTimers = [];
-  var boot = $("#boot");
-  function finishBoot(withSound) {
-    if (!booting) return;
-    booting = false;
-    bootTimers.forEach(clearTimeout);
-    try { sessionStorage.setItem("ep-booted", "1"); } catch (e) {}
-    if (withSound) { S.unlock(); setTimeout(S.sfx.start, 60); }
-    boot.classList.add("out");
-    setTimeout(function () { root.classList.remove("booting"); }, 520);
+  // ---- Tandem player: crossfading GIF loops that play only while on screen -----------------------
+  $$("[data-clips]").forEach(function (box) {
+    var imgs = $$(".clip", box), cap = $("[data-caption]", box), count = $("[data-count]", box), playBtn = $("[data-play]", box);
+    var caps = box.dataset.captions.split("|"), i = 0, timer = null, wanted = !reduced, onScreen = false;
+    function paint() {
+      var running = wanted && onScreen;
+      imgs.forEach(function (im, k) {
+        im.classList.toggle("on", k === i);
+        // Only the clip being watched moves; the rest hold their still picture.
+        var src = running && k === i ? im.dataset.src : im.dataset.src.replace(".gif", ".jpg");
+        if (im.getAttribute("src") !== src) im.src = src;
+      });
+      cap.textContent = caps[i]; count.textContent = (i + 1) + " of " + imgs.length;
+      playBtn.setAttribute("aria-label", wanted ? "Pause" : "Play");
+      $("i", playBtn).className = wanted ? "fas fa-pause" : "fas fa-play";
+      clearInterval(timer);
+      if (running) timer = setInterval(function () { go(1); }, 5200);
+    }
+    function go(d) { i = (i + d + imgs.length) % imgs.length; paint(); }
+    $("[data-prev]", box).addEventListener("click", function () { go(-1); });
+    $("[data-next]", box).addEventListener("click", function () { go(1); });
+    playBtn.addEventListener("click", function () { wanted = !wanted; paint(); });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; paint(); }, { threshold: 0.3 }).observe(box);
+    } else onScreen = true;
+    paint();
+  });
+
+  // ---- Music and clicks: music starts at the visitor's first click unless they turned it off. -----
+  if (!S) return; // only the home page has sound
+  var musicBtn = $("#music-btn");
+  S.onChange(soundUi); soundUi(S.state());
+  function soundUi(st) {
+    // The button shows what you hear: "on" only while music is really playing.
+    musicBtn.setAttribute("aria-pressed", String(st.playing));
+    icon(musicBtn, st.playing ? "audio-volume-high" : "audio-volume-muted");
+    musicBtn.title = st.playing ? "Turn music off (M)" : "Turn music on (M)";
   }
-  function runBoot() {
-    booting = true;
-    var lines = $$("#boot-log li"), step = reduced ? 60 : 300;
-    lines.forEach(function (li, i) {
-      bootTimers.push(setTimeout(function () { li.classList.add("show"); }, 200 + i * step));
-      bootTimers.push(setTimeout(function () { li.classList.add("done"); $("#boot-bar").style.width = ((i + 1) / lines.length) * 100 + "%"; }, 200 + i * step + step * 0.8));
-    });
-    bootTimers.push(setTimeout(function () {
-      $("#boot-start").hidden = false; $("#boot-hint").hidden = !S.state().music;
-      $("#boot-start").focus({ preventScroll: true });
-    }, 300 + lines.length * step));
-    // Nobody waits forever: carry on quietly after a while.
-    bootTimers.push(setTimeout(function () { finishBoot(false); }, 9000 + lines.length * step));
-  }
-  $("#boot-start").addEventListener("click", function () { finishBoot(true); });
-  $("#boot-skip").addEventListener("click", function () { finishBoot(false); });
-  boot.addEventListener("click", function (e) { if (!$("#boot-start").hidden && e.target === boot) finishBoot(true); });
-  // theme.js decided in <head> whether this visit boots, so the page never flashes first.
-  if (root.classList.contains("booting")) runBoot();
+  function toggleMusic() { S.setMusic(!S.state().playing); }
+  musicBtn.addEventListener("click", toggleMusic);
+  // The music button and M key decide for themselves; any other first click or key starts the music.
+  window.addEventListener("pointerdown", function (e) { if (!musicBtn.contains(e.target)) S.unlock(); }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    var plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+    if ((e.key === "m" || e.key === "M") && plain) { if (!e.repeat) toggleMusic(); return; }
+    if (!musicBtn.contains(document.activeElement)) S.unlock();
+  });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a, button, summary")) S.sfx.press(); });
+  tabs.forEach(function (a) { a.addEventListener("mouseenter", function () { S.sfx.tick(); }); });
 })();

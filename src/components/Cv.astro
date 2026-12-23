@@ -1,22 +1,49 @@
 ---
-const { site } = Astro.props;
-const p = site.profile;
-const pdf = site.cvPdf || p.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
+// The CV as a web page, set to match the PDF (Wilson Resume style, Erewhon, navy headings).
+// It renders the same sections as the PDF, from buildCv in src/lib/cv.mjs. Used by the CV tab and by /cv.
+import { buildCv } from "../lib/cv.mjs";
+import Icon from "./Icon.astro";
+const { site, page = false } = Astro.props;
+const cv = buildCv(site);
+const pdf = site.cvPdf || site.profile.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
+const Name = page ? "h1" : "h3";
 ---
-<section class="section" id="cv" aria-labelledby="cv-h">
-  <header><h2 id="cv-h">CV</h2><p>Built from the same data as this site, so it's always current.</p></header>
-  <div class="glass cv-card">
-    <a class="paper" href="/cv" aria-label="Read my CV">
-      <b>{p.cvName || p.name}</b><hr>
-      <i></i><i></i><i class="h"></i><i></i><i></i><i></i><i class="h"></i><i></i><i></i><i></i><i></i><i></i>
-    </a>
-    <div>
-      <h3>Curriculum Vitae</h3>
-      <p>Education, publications, research and teaching, talks, service and skills. Read it here, or download the PDF.</p>
-      <div class="hero-actions">
-        <a class="aqua-btn" href="/cv"><i class="fas fa-id-card"></i> Read my CV</a>
-        <a class="aqua-btn grey" href={pdf} download><i class="fas fa-download"></i> Download PDF</a>
-      </div>
-    </div>
+<div class="btns cv-actions">
+  <a class="gel" href={pdf} download><Icon name="application-pdf" size={20} /> Download PDF</a>
+  <button class="btn" type="button" data-print><Icon name="document-print" /> Print</button>
+</div>
+<article class="sheet" aria-label="Curriculum vitae">
+  <Name class="cv-name">{cv.name}</Name>
+  <div class="cv-contact">
+    {[cv.contact.left, cv.contact.right].map((col) => (
+      <dl>{col.map((c) => <Fragment><dt>{c.label}</dt><dd>{c.href ? <a href={c.href}>{c.text}</a> : c.text}</dd></Fragment>)}</dl>
+    ))}
   </div>
-</section>
+  {cv.sections.map((s) => (
+    <section class={`cv-sec cv-${s.kind}`}>
+      <h2>{s.title}</h2>
+      {s.kind === "paragraph" && <div class="cv-para" set:html={s.data} />}
+      {s.kind === "education" && s.data.map((e) => (
+        <div class="cv-edu"><b>{e.date}</b><div>{e.lines.map((l) => <div set:html={l} />)}</div></div>
+      ))}
+      {s.kind === "publications" && s.data.map((g) => (
+        <Fragment>
+          <h3>{g.title}</h3>
+          {g.items.map((it) => <p class="cv-pub">{it.number && <b>[{it.number}] </b>}<Fragment set:html={it.html} /></p>)}
+        </Fragment>
+      ))}
+      {s.kind === "awards" && s.data.map((a) => <div class="cv-award-row"><b>{a.date}:</b><span set:html={a.html} /></div>)}
+      {s.kind === "entries" && s.data.map((e) => (
+        <div class="cv-entry">
+          <b set:html={e.head} />
+          <div set:html={e.placeHtml} />
+          {e.details.length > 0 && <ul>{e.details.map((d) => <li set:html={d} />)}</ul>}
+        </div>
+      ))}
+      {s.kind === "inline-entries" && s.data.map((e) => (
+        <div class="cv-entry inline"><b set:html={e.head} />, <span set:html={e.placeHtml} />{e.details.map((d) => <div set:html={d} />)}</div>
+      ))}
+      {s.kind === "lines" && <div class="cv-lines">{s.data.map((l) => <div set:html={l} />)}</div>}
+    </section>
+  ))}
+</article>

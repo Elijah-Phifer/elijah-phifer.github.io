@@ -1,73 +1,46 @@
 ---
 import { monthYear } from "../lib/format.mjs";
+import Icon from "./Icon.astro";
 const { site } = Astro.props;
 const p = site.profile;
 const news = site.news;
-const cvPdf = site.cvPdf || p.cv || "/assets/images/etc/Elijah_Phifer_CV.pdf";
+const orgs = [["Education", "applications-education-university", p.education], ["Experience", "applications-science", p.experience]];
 ---
-<section class="section" id="about" aria-label="About">
-  <div class="glass hero">
-    <div class="portrait" style={p.photo ? `background-image:url('${p.photo}')` : undefined} role="img" aria-label={p.photoCaption || p.name}></div>
-    <div>
-      <h1>{p.name}</h1>
-      {p.tagline && <p class="tagline">{p.tagline}</p>}
-      <ul class="positions">{p.positions.map((pos) => <li>{pos.logo && <img src={pos.logo} alt="" />}<span set:html={pos.nameHtml || pos.name} /></li>)}</ul>
-      <div class="hero-actions">
-        <a class="aqua-btn" href="#cv"><i class="fas fa-id-card"></i> My CV</a>
-        <a class="aqua-btn grey" href="#publications"><i class="fas fa-file-lines"></i> Papers</a>
-        <div class="links">
-          {p.email && <a class="icon-btn" href={`mailto:${p.email}`} title="Email" aria-label="Email"><i class="fas fa-envelope"></i></a>}
-          {p.scholar && <a class="icon-btn" href={`https://scholar.google.com/citations?user=${p.scholar}`} target="_blank" rel="noopener" title="Google Scholar" aria-label="Google Scholar"><i class="ai ai-google-scholar"></i></a>}
-          {p.orcid && <a class="icon-btn" href={`https://orcid.org/${p.orcid}`} target="_blank" rel="noopener" title="ORCID" aria-label="ORCID"><i class="ai ai-orcid"></i></a>}
-          {p.github && <a class="icon-btn" href={`https://github.com/${p.github}`} target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><i class="fab fa-github"></i></a>}
-          {p.linkedin && <a class="icon-btn" href={`https://www.linkedin.com/in/${p.linkedin}`} target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>}
-          {p.substack && <a class="icon-btn" href={p.substack} target="_blank" rel="noopener" title="Substack" aria-label="Substack"><i class="fas fa-bookmark"></i></a>}
-          {p.youtube && <a class="icon-btn" href={`https://www.youtube.com/channel/${p.youtube}`} target="_blank" rel="noopener" title="YouTube" aria-label="YouTube"><i class="fab fa-youtube"></i></a>}
-          <a class="icon-btn" href={cvPdf} download title="Download my CV (PDF)" aria-label="Download my CV (PDF)"><i class="fas fa-file-arrow-down"></i></a>
-        </div>
+<section class="section" id="about" aria-labelledby="about-h">
+  <h2 class="page-title" id="about-h">Welcome</h2>
+  <div class="bio" set:html={p.bioHtml} />
+
+  {news.length > 0 && (
+    <Fragment>
+      <h3 class="group"><Icon name="message-news" size={24} /> News</h3>
+      <ul class="rows">
+        {news.slice(0, 8).map((n) => (
+          <li id={`news-${n.id.slice(0, 8)}`}>
+            <time>{monthYear(n.date)}</time>
+            <div>
+              <Fragment set:html={n.titleHtml} />
+              {n.link && <Fragment> <a href={n.link} target="_blank" rel="noopener">Read more</a></Fragment>}
+              {n.bodyHtml && <details class="more"><summary>Details</summary><div set:html={n.bodyHtml} /></details>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Fragment>
+  )}
+
+  <div class="cols">
+    {orgs.filter(([, , list]) => list.length > 0).map(([title, icon, list]) => (
+      <div>
+        <h3 class="group"><Icon name={icon} size={24} /> {title}</h3>
+        {list.map((e) => <div class="org">{e.logo && <img src={e.logo} alt="" width="32" height="32" />}<div><b>{e.name}</b><span>{e.position}</span><time>{e.date}</time></div></div>)}
       </div>
-    </div>
+    ))}
   </div>
 
-  <div class="about-grid">
-    <div class="stack">
-      <div class="glass card bio" set:html={p.bioHtml} />
-      <div class="glass card">
-        <h3><i class="fas fa-graduation-cap"></i> Education</h3>
-        {p.education.map((e) => <div class="org">{e.logo && <img src={e.logo} alt="" />}<div><b>{e.name}</b><span>{e.position}</span><time>{e.date}</time></div></div>)}
-      </div>
-    </div>
-    <div class="stack">
-      {news.length > 0 && (
-        <div class="glass card">
-          <h3><i class="fas fa-satellite-dish"></i> News</h3>
-          <ul class="news">
-            {news.slice(0, 8).map((n) => (
-              <li id={`news-${n.id.slice(0, 8)}`}>
-                <time>{monthYear(n.date)}</time>
-                <span>
-                  <Fragment set:html={n.titleHtml} />
-                  {n.featured && <Fragment> <span class="badge badge-info">Featured</span></Fragment>}
-                  {n.link && <Fragment> <a class="news-more" href={n.link} target="_blank" rel="noopener" aria-label="More"><i class="fas fa-arrow-up-right-from-square"></i></a></Fragment>}
-                  {n.bodyHtml && <details class="news-body"><summary>More</summary><div set:html={n.bodyHtml} /></details>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {p.experience.length > 0 && (
-        <div class="glass card">
-          <h3><i class="fas fa-flask"></i> Experience</h3>
-          {p.experience.map((e) => <div class="org">{e.logo && <img src={e.logo} alt="" />}<div><b>{e.name}</b><span>{e.position}</span><time>{e.date}</time></div></div>)}
-        </div>
-      )}
-      {p.awards.length > 0 && (
-        <div class="glass card">
-          <h3><i class="fas fa-trophy"></i> Awards</h3>
-          <ul class="awards">{p.awards.map((a) => <li><time>{a.date}</time><span>{a.name}</span></li>)}</ul>
-        </div>
-      )}
-    </div>
-  </div>
+  {p.awards.length > 0 && (
+    <Fragment>
+      <h3 class="group"><Icon name="games-highscores" size={24} /> Awards</h3>
+      <ul class="rows">{p.awards.map((a) => <li><time>{a.date}</time><div>{a.name}</div></li>)}</ul>
+    </Fragment>
+  )}
 </section>
