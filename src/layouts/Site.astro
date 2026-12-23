@@ -1,6 +1,7 @@
 ---
 // The page shell: one Aero glass window holding the title, the tab bar, the sidebar and the current tab.
 import { stripHtml } from "../lib/format.mjs";
+import { versioned } from "../lib/assets.mjs";
 import Scene from "../components/Scene.astro";
 import Sidebar from "../components/Sidebar.astro";
 import Icon from "../components/Icon.astro";
@@ -36,19 +37,19 @@ const home = page === "home" ? "" : "/";
   <meta property="og:title" content={title ? `${title} · ${p.name}` : p.name}>
   <meta property="og:description" content={description}>
   {p.photo && <meta property="og:image" content={new URL(p.photo, "https://elijahphifer.com").href}>}
-  <script is:inline src="/assets/site/theme.js"></script>
+  <script is:inline src={versioned("/assets/site/theme.js")}></script>
   <link rel="preload" href="/assets/site/fonts/selawk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="/assets/vendor/academicons/css/academicons.min.css">
-  <link rel="stylesheet" href="/assets/site/cv.css">
-  <link rel="stylesheet" href="/assets/site/site.css">
+  <link rel="stylesheet" href={versioned("/assets/site/cv.css")}>
+  <link rel="stylesheet" href={versioned("/assets/site/site.css")}>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <Scene />
   <div class="window">
     <header class="titlebar">
-      <a class="brand" href={`${home}#about`} aria-label={`${p.name}, home`}><img src="/assets/site/orb.svg" alt="" width="64" height="64" /></a>
+      <a class="brand" href={`${home}#about`} aria-label={`${p.name}, home`}><img src={versioned("/assets/site/orb.svg")} alt="" width="64" height="64" /></a>
       <div class="name">
         {page === "cv" ? <p class="h1">{p.name}</p> : <h1>{p.name}</h1>}
         {p.tagline && <p class="tagline">{p.tagline}</p>}
@@ -71,7 +72,7 @@ const home = page === "home" ? "" : "/";
       <span>Icons by <a href="https://github.com/KDE/oxygen-icons" target="_blank" rel="noopener">KDE Oxygen</a>, glass after <a href="https://github.com/khang-nd/7.css" target="_blank" rel="noopener">7.css</a></span>
     </footer>
   </div>
-  {page === "home" && <script is:inline src="/assets/site/sound.js"></script>}
-  <script is:inline src="/assets/site/site.js"></script>
+  {page === "home" && <script is:inline src={versioned("/assets/site/sound.js")}></script>}
+  <script is:inline src={versioned("/assets/site/site.js")}></script>
 </body>
 </html>
