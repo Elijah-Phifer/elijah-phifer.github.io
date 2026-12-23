@@ -49,10 +49,10 @@ main:focus { outline: none; }
 /* ===== Desktop behind the window ============================================================ */
 .scene { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
 .wall { position: absolute; inset: 0; background: center bottom / cover no-repeat; transition: opacity 0.8s; }
-.wall-day { background-image: url("scene/hill.webp"); }
+.wall-day { background-image: url("scene/green-hills.webp"); }
 .wall-night { background-image: url("scene/aurora.webp"); background-position: center; opacity: 0; }
 [data-theme="night"] .wall-night { opacity: 1; }
-/* Soap bubbles drifting up the margins. */
+/* Soap bubbles drifting up the margins, at night only. */
 .bubbles span { position: absolute; bottom: -120px; border-radius: 50%; animation: rise linear infinite;
   background: radial-gradient(ellipse 34% 20% at 34% 20%, rgba(255,255,255,0.95), transparent 90%), radial-gradient(circle at 68% 80%, rgba(255,255,255,0.4), transparent 18%),
     radial-gradient(circle, transparent 56%, rgba(190,240,255,0.25) 64%, rgba(255,255,255,0.65) 70%, transparent 71%);
@@ -63,7 +63,8 @@ main:focus { outline: none; }
 .bubbles span:nth-child(4) { left: 95%; width: 26px; height: 26px; animation-duration: 24s; animation-delay: -15s; }
 .bubbles span:nth-child(5) { left: 87%; width: 100px; height: 100px; animation-duration: 46s; animation-delay: -31s; }
 @keyframes rise { 50% { transform: translate(24px, -58vh); } 100% { transform: translate(-12px, calc(-100vh - 240px)); } }
-[data-theme="night"] .bubbles { opacity: 0.35; }
+.bubbles { display: none; opacity: 0.35; }
+[data-theme="night"] .bubbles { display: block; }
 
 /* ===== The glass window ===================================================================== */
 .window { position: relative; width: min(1040px, calc(100vw - 32px)); margin: 28px auto 40px; padding: 0 8px 8px; border: 1px solid var(--glass-edge); border-radius: 8px;
@@ -81,8 +82,6 @@ h1, .h1 { font-size: clamp(27px, 4vw, 38px); font-weight: 400; line-height: 1.15
 .titlebar .name { text-shadow: 0 0 8px var(--title-glow), 0 0 8px var(--title-glow), 0 0 14px var(--title-glow), 0 0 20px var(--title-glow), 0 0 28px var(--title-glow); }
 .tagline { margin: 1px 0 0; font-size: 16px; color: var(--title-ink); }
 .tools { position: relative; z-index: 1; display: flex; gap: 6px; align-self: flex-start; }
-.morpho { position: absolute; right: -40px; top: -38px; transform: rotate(18deg); filter: drop-shadow(0 10px 8px rgba(0,30,70,0.35)); pointer-events: none; }
-[data-theme="night"] .morpho { filter: brightness(0.75) drop-shadow(0 0 12px rgba(80,220,255,0.5)); }
 
 /* Black gloss tab bar, lit from below, like Vista's taskbar and Media Player. */
 .tabs { display: flex; border: 1px solid #04090d; border-radius: 4px 4px 0 0; overflow: hidden;
@@ -222,7 +221,6 @@ h4 { font-size: 16px; font-weight: 600; line-height: 1.35; }
   .titlebar { flex-wrap: wrap; gap: 8px 12px; padding: 12px 6px; }
   .brand img { width: 52px; height: 52px; }
   .tools { width: 100%; } .tools .btn { flex: 1; min-height: 40px; }
-  .morpho { width: 72px; height: auto; right: 2px; top: 4px; }
   .tabs a { flex-direction: column; gap: 2px; min-height: 58px; padding: 6px 2px; font-size: 14px; }
   .client { display: flex; flex-direction: column; }
   main { padding: 20px 16px 28px; min-height: 0; }
@@ -246,7 +244,7 @@ h4 { font-size: 16px; font-weight: 600; line-height: 1.35; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.001s !important; }
-  .bubbles { display: none; }
+  [data-theme="night"] .bubbles { display: none; }
 }
 @media print {
   .scene, .titlebar, .tabs, .side, .statusbar, .btns, .player, .skip, [data-tab="cv"] #cv-h { display: none !important; }

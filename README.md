@@ -61,7 +61,7 @@ npm run build     # static site in dist/
 
 - `scripts/sync.mjs` reads Notion and the feeds and writes `src/data/site.json`. Notion images and files are downloaded into `public/media/` because Notion's own file links expire after an hour.
 - `src/components/` holds one file per section of the page; `public/assets/site/` holds the styles, scripts (tabs, theme, sounds) and CV fonts.
-- The background is `src/components/Scene.astro` with two pictures in `public/assets/site/scene/`: `hill.webp` (a color-graded [Unsplash](https://unsplash.com/license) photo, photo-1678989400539-51724d43b9ac) and `aurora.webp` (drawn for this site). The butterfly is Unsplash photo-1557912407-eb2900cf49e8. To swap one, replace the file with the same name.
+- The background is `src/components/Scene.astro` with two pictures in `public/assets/site/scene/`: `green-hills.webp` (a color-graded [Unsplash](https://unsplash.com/license) photo, photo-1634664125468-6583a2cda747 by Tali Despins) and `aurora.webp` (drawn for this site). The bubbles show only at night. To swap a picture, add it under a new name and change that name in `site.css`, so browsers don't keep showing the old one.
 - Borrowed parts: icons from [KDE Oxygen](https://github.com/KDE/oxygen-icons) (LGPL 3, `public/assets/site/icons/COPYING.txt`), glass and button recipes adapted from [7.css](https://github.com/khang-nd/7.css) (MIT), and the [Selawik](https://github.com/microsoft/Selawik) font (OFL 1.1). Keep the license files and the credit in the page footer.
 - `public/assets/vendor/` holds Font Awesome and Academicons, so the icons load with the site.
 - `npm run cv` needs XeLaTeX (`texlive-xetex texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern` on Ubuntu).

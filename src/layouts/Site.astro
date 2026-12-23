@@ -58,7 +58,6 @@ const home = page === "home" ? "" : "/";
         {page === "home" && <button class="btn" id="music-btn" type="button" aria-pressed="false"><Icon name="audio-volume-muted" size={20} /><span>Music</span></button>}
         <button class="btn" id="theme-btn" type="button"><Icon name="weather-clear" size={20} /><span>Day</span></button>
       </div>
-      <img class="morpho" src="/assets/site/scene/morpho1.webp" alt="" width="104" height="67" />
     </header>
     <nav class="tabs" aria-label="Sections">
       {sections.map(([id, label, icon]) => <a href={`${home}#${id}`} data-tab={id} aria-current={page === id ? "page" : undefined}><Icon name={icon} size={24} /><span>{label}</span></a>)}
