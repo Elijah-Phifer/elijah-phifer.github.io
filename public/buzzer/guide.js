@@ -29,6 +29,8 @@ function guide(V, p, o = {}) {
     const t = V.b.turn, us = p.team === t.t, tn = T(t.t);
     if (t.step === "roll") return us ? g("go", "Your team's turn", "Tap to roll the die", `Anyone on ${tn} can tap it.`, { btn: ["go", "Roll"] }) : watch(`${tn} is rolling`, "Your team rolls when you win a round.");
     if (t.step === "xroll") return us ? g("go", "Back to Christmas", "Roll a 4, 5 or 6 to stay!", `Roll a 1, 2 or 3 and you go back to space ${V.b.back}.`, { btn: ["go", "Roll"] }) : watch(`${tn} has to roll a 4, 5 or 6`, `Anything lower sends them back to space ${V.b.back}.`);
+    if (t.step === "rolling") return watch(us ? "The die is rolling" : `${tn} is rolling`, "Look at the TV.");
+    if (t.step === "rolled") return watch(us ? `You rolled a ${t.die}!` : `${tn} rolled a ${t.die}`, esc(t.note) + ".", { zone: `<b class="bigz">${t.die}</b>` });
     if (t.step === "gift") return us ? g("go", "Your team's turn", "Tap one gift to open it", "Talk it over with your team. The first tap counts.") : watch(`${tn} is picking a gift`, "Watch the TV to see what they get.");
     if (t.step === "dare") return us ? g("go", "Your team's turn", "Do the dare on the TV!", `${t.worth} points if you pull it off.`, { zone: `<b class="bigz">${esc(t.perk)}</b><span>${esc(t.desc)}</span>` }) : watch(`${tn} has a dare`, "Watch closely. The host decides if they did it.");
     return watch(us ? "Your piece is moving" : `${tn} is moving`, "Look at the TV.", t.perk ? { zone: `<b class="bigz">${esc(t.perk)}</b><span>${esc(t.desc)}</span>` } : {});

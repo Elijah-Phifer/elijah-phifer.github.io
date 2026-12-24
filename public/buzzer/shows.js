@@ -95,6 +95,18 @@ const ShowEngine = {
   wWin() { const S = this.S, g = S.g, p = this.wP(), pts = g.toss ? this.wWorth() : Math.max(100, g.money[g.turn]); this.snap(); g.step = "won"; g.end = 0; g.solved = true; if (p) { const d = this.add(p, pts); g.win = { id: p.id, d }; this.earn(p.team); this.say(`${p.name} solved it!`); } this.fx("win"); },
   wEnd() { const g = this.S.g; g.step = "won"; g.solved = true; g.win = null; g.end = 0; this.fx("up"); },
   // ---- shared hooks ----
+  left(id) { // the host removed someone: close up the space they leave in the round being played
+    const S = this.S, g = S.g; if (!g) return; const quit = () => { S.phase = "idle"; S.g = null; this.tell("That round ended because of who left."); };
+    if (S.phase === "wheel") {
+      if (g.toss) { g.out = g.out.filter((x) => x !== id); if (g.pid === id) { g.pid = null; g.step = "toss"; g.until = Date.now() + 1400; S.rid++; } if (!S.players.length) quit(); return; }
+      const here = (s) => s.p ? !!this.P(s.p) : S.players.some((p) => p.team === s.t); if (!g.seats.some(here)) return quit(); if (g.step !== "won" && !here(g.seats[g.turn])) this.wPass("");
+      for (let i = g.seats.length - 1; i >= 0; i--) if (!here(g.seats[i])) { g.seats.splice(i, 1); g.money.splice(i, 1); if (g.turn > i) g.turn--; } g.turn %= g.seats.length;
+    } else if (S.phase === "feud") {
+      g.reps = g.reps.map((r, k) => r === id ? S.players.find((p) => p.on && p.team === g.pair[k])?.id || null : r); if (g.reps.includes(null) && g.step !== "done") quit();
+    } else if (S.phase === "write" || S.phase === "review") {
+      const bad = (r) => r.a === id || r.g === id; if (g.pairs[g.i] && bad(g.pairs[g.i])) g.shown = false; g.i -= g.pairs.slice(0, Math.max(0, g.i)).filter(bad).length; g.pairs = g.pairs.filter((r) => !bad(r)); if (!g.pairs.length) quit();
+    }
+  },
   showPlayer(p, m) {
     const S = this.S, g = S.g; if (!["feud", "wheel"].includes(S.phase) || !g) return false; const cur = S.phase === "wheel" ? this.wP() : null;
     if (S.phase === "feud") { if (m.t === "buzz" && m.rid === S.rid) this.fBuzz(p); if (m.t === "fch" && p.team === g.win) this.fChoose(!!m.play); return ["buzz", "fch"].includes(m.t); }
