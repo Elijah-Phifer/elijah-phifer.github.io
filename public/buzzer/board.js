@@ -46,10 +46,6 @@ Holiday Overtime|Your next two right answers are worth double|candle|dbl,dbl
 Warm Coat|You're protected from the next bad thing a rival does|mitten|shield
 Rocket Skates|Your next roll counts double|skate|hi
 One More Under the Tree|Open another gift|gift|gift
-Sing for Your Supper|The whole team sings a line of any Christmas song for 200 points|bell|dare 200
-Freeze Dance|The whole team holds a pose for 10 seconds without laughing for 200 points|snowman|dare 200
-Carol Karaoke|One teammate sings, the rest are backup dancers, for 250 points|candle|dare 250
-Best Santa Laugh|Your best "ho ho ho" for 150 points. The room decides|bell|dare 150
 Catch-Up Cocoa|Jump to the leader's space. If you're the leader, gain 200 points|cocoa|catch
 Lump of Coal|Lose 100 points. Somebody was naughty|coal|pts -100
 Ugly Sweater Fine|Lose 150 points for that outfit|stocking|pts -150
