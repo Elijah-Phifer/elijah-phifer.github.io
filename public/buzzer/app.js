@@ -233,6 +233,11 @@ class Game {
     else if (a === "reset") { // everyone stays in; everything else starts fresh, in the same game
       clearTimeout(this.settle); this.settle = null; this.say(""); S.players.forEach((p) => p.score = 0); S.teams.forEach((t) => t.adj = 0);
       Object.assign(S, { hist: [], used: [], usedx: [], sat: [], rep: [0, 0, 0, 0], only: null, g: null, b: null, q: null, last: null, cur: null, queue: [], out: [], rid: S.rid + 1, phase: S.phase === "lobby" ? "lobby" : "idle" }); if (S.set.board) this.newBoard(); this.tell("Starting over. Everyone is back to zero."); this.changed(); }
+    else if (a === "endgame") { // everyone goes home: phones say goodbye and this screen goes back to the front page
+      clearTimeout(this.settle); this.say(""); this.dead = true; const rank = (p) => { const l = S.set.teams ? S.teams.map((_, i) => this.tscore(i)) : S.players.map((x) => x.score), me = S.set.teams ? this.tscore(p.team) : p.score; return { score: me, place: l.filter((x) => x > me).length + 1, team: S.set.teams ? S.teams[p.team].name : "" }; };
+      for (const [k, w] of this.conns) try { const p = this.P(w.id); k.send({ t: "over", ...(p ? rank(p) : {}) }); } catch (e) {}
+      try { localStorage.removeItem("jb-game"); } catch (e) {} setTimeout(() => { try { this.peer.destroy(); this.hub?.close(); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); location.reload(); }, 900); }
+    else if (a === "morequiz") { const have = new Set(this.bank.map((q) => q.prompt)), add = MOREQ.filter((q) => !have.has(q.prompt)).map(cleanQ).filter(Boolean); this.bank.push(...add); this.saveBank(); this.tell(add.length ? `Added ${add.length} Christmas trivia questions.` : "Those questions are already in your list."); this.changed(); }
     else if (a === "addq") { const q = cleanQ(m.q); if (!q) return; const i = this.bank.findIndex((x) => x.id === q.id); if (i < 0) this.bank.push(q); else { if (m.keepPic) { q.img = this.bank[i].img; } this.bank[i] = q; } this.saveBank(); }
     else if (a === "delq") { this.bank = this.bank.filter((x) => x.id !== m.id); this.saveBank(); }
     else if (a === "bankall" && Array.isArray(m.list)) { this.up = m.i === 0 ? [] : this.up || []; m.list.map(cleanQ).forEach((q) => q && this.up.push(q)); if (m.last && this.up.length) { this.bank = this.up; this.up = null; S.used = []; this.saveBank(); this.tell(`The TV now has ${this.bank.length} questions.`); this.changed(); } }
@@ -254,10 +259,10 @@ class Game {
     const S = this.S, host = role === "host", show = host || S.phase === "reveal";
     return { ...this.modeView(role), t: "s", code: S.code, phase: S.phase, rid: S.rid, cur: S.cur, ms: S.ms, up: S.up, hold: S.hold ?? null, deadline: S.deadline || 0, total: S.total || 0, callEnd: S.callEnd || 0, last: S.last, out: S.out, queue: S.queue.map((x) => ({ id: x.id, ms: x.ms })),
       teams: S.teams.map((t, i) => ({ name: t.name, score: this.tscore(i) })), set: S.set, players: S.players.map((p) => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, on: p.on, lock: this.locked(p) })),
-      q: S.q && { id: S.q.id, type: S.q.type, prompt: ["word", "movie"].includes(S.q.type) && S.phase === "ready" && role === "player" ? "" : S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
+      q: S.q && { id: S.q.id, type: S.q.type, prompt: ["word", "movie"].includes(S.q.type) && S.phase === "ready" && role === "player" ? "" : S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show && !(S.q.type === "word" && S.phase === "reveal") ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
   }
   changed() { if (this.pend) return; this.pend = true; queueMicrotask(() => { this.pend = false; const h = this.view("host"), p = this.view("player"); for (const [c, w] of this.conns) { if (!w.role || !c.open) continue; try { c.send(w.role === "host" ? h : { ...p, you: w.id, mine: this.mine(w.id) }); } catch (e) {} } this.persist(); this.onChange?.(); }); }
-  persist() { const { q, ...r } = this.S; save("jb-game", { ...r, q: q && { ...q, img: "" }, savedAt: Date.now() }); }
+  persist() { if (this.dead) return; const { q, ...r } = this.S; save("jb-game", { ...r, q: q && { ...q, img: "" }, savedAt: Date.now() }); }
 }
 
 Object.assign(Game.prototype, ModeEngine, BoardEngine, ShowEngine);
@@ -354,40 +359,26 @@ function scene(c) {
 
 // ---------- player phone ----------
 function startPlayer(code) {
-  document.body.className = "ph"; let formKey = "", V = null, L = null, status = "", edit = false, frozen = 0, pressed = -1;
+  document.body.className = "ph"; let formKey = "", rules = false, V = null, L = null, status = "", edit = false, frozen = 0, pressed = -1;
   let tok = load("jb-tok", null); if (!tok) { tok = rid(20); save("jb-tok", tok); }
   let name = load("jb-name", "");
   const joinForm = (msg) => { put(app, `<form class="card joinf" id="jf"><b class="logo">Jingle Buzz</b>${msg ? `<p class="warn" role="alert">${esc(msg)}</p>` : ""}<label for="jc">Game code</label><input id="jc" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}" placeholder="From the TV"><label for="jn">Your name</label><input id="jn" maxlength="14" autocomplete="nickname" value="${esc(name)}" placeholder="What the TV calls out"><button class="btn red">Join the game</button></form>`);
     $("#jf").onsubmit = (e) => { e.preventDefault(); const n = $("#jn").value.trim(), c = $("#jc").value.trim().toUpperCase(); if (c.length !== 4) return $("#jc").focus(); if (!n) return $("#jn").focus(); name = n; code = c; save("jb-name", n); connect(); }; };
   const connect = () => { L?.stop(); V = null; status = "join"; app._h = null; awake(); history.replaceState(null, "", "#j=" + code); render();
-    L = new Link(code, () => ({ t: "hello", role: "player", tok, name }), (m) => { if (m.t === "bad") { L.stop(); return joinForm(m.why); } if (m.t === "s") { if (!V) app.innerHTML = ""; if (V && V.phase !== m.phase && m.cur === m.you && m.phase === "called") navigator.vibrate?.([80, 60, 200]); if (m.phase !== "open") pressed = pressed === m.rid ? pressed : -1; V = m; status = ""; render(); } }, (w) => { if (w === "nogame" && !V) { L.stop(); return joinForm("No game with that code. Check the TV and try again."); } status = w; render(); }); };
+    L = new Link(code, () => ({ t: "hello", role: "player", tok, name }), (m) => { if (m.t === "bad") { L.stop(); return joinForm(m.why); } if (m.t === "over") { L.stop(); V = null; status = ""; save("jb-in", ""); app._h = null; return put(app, `<div class="card overc"><b class="logo">Jingle Buzz</b><h2>That's a wrap!</h2><p>The host ended the game. Thanks for playing!</p>${m.place ? `<p class="bigz">${m.team ? `Team ${esc(m.team)}: ` : ""}${num(m.score)} points, ${["1st", "2nd", "3rd"][m.place - 1] || m.place + "th"} place</p>` : ""}<button class="btn" data-a="back">Join another game</button></div>`); } if (m.t === "s") { if (!V) app.innerHTML = ""; if (V && V.phase !== m.phase && m.cur === m.you && m.phase === "called") navigator.vibrate?.([80, 60, 200]); if (m.phase !== "open") pressed = pressed === m.rid ? pressed : -1; V = m; status = ""; render(); } }, (w) => { if (w === "nogame" && !V) { L.stop(); return joinForm("No game with that code. Check the TV and try again."); } status = w; render(); }); };
   const me = () => V.players.find((p) => p.id === V.you);
-  function mode() {
-    const p = me(), mp = modePhone(V, p); if (mp) return mp; const n = V.queue.findIndex((x) => x.id === p.id), live = ["open", "called", "answering"].includes(V.phase);
-    if (V.phase === "lobby") return ["test", "Test", "Tap to make your character jump on the TV"];
-    if (V.cur === p.id && V.phase !== "decide") return V.up ? ["mine", "Time!", "The host is deciding"] : ["mine", V.phase === "called" ? "You!" : "<span data-clock></span>", V.hold != null ? "Paused" : "You're up. Go!"];
-    if (p.lock && !["reveal", "final", "idle", "ready"].includes(V.phase)) return ["lock", "Out", "Locked for this round"];
-    if (n >= 0 && V.phase !== "open") return ["line", ["1st", "2nd", "3rd"][n] || n + 1 + "th", "In line if they miss"];
-    if (V.phase === "open" && pressed === V.rid) return ["line", "...", "Buzzed"];
-    if (Date.now() < frozen) return ["lock", "Early", "Too soon. Wait a second"];
-    if (V.phase === "open") return ["go", "Buzz", "Go go go"];
-    if (live) { const c = V.players.find((x) => x.id === V.cur); return ["late", "Buzz", `${esc(c?.name || "Someone")} is up. Tap to get in line`]; }
-    if (V.phase === "ready") return ["wait", "Wait", "Buzzers open soon"];
-    if (V.phase === "final") return ["wait", "Fin", "Thanks for playing"];
-    if (V.last?.id === p.id && V.last.d) return ["wait " + (V.last.d > 0 ? "good" : "bad"), signed(V.last.d), V.last.d > 0 ? "Nice one" : "Shake it off"];
-    return ["wait", "Wait", "Next round soon"];
-  }
   function render() {
     if (!V) { if (status) put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p>${status === "join" ? "Joining" : "Still trying to reach the TV. Make sure you're on the same Wi-Fi as the TV"}</p><button class="btn" data-a="back">Back</button></div>`); return; }
     const p = me(); if (!p) return;
-    if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><div id="pa"><button id="bz" type="button"><span id="bl"></span></button><div id="pf" hidden></div></div><div id="bx"></div><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
-    const [k, label, sub] = mode() || ["wait", "Wait", ""], kind = phoneKind(V), fk = kind + V.rid;
+    if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><section id="pi" aria-live="polite"></section><div id="pa"><button id="bz" type="button"><span id="bl"></span></button><div id="pf" hidden></div></div><div id="bx"></div><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
+    const gd = guide(V, p, { pressed: pressed === V.rid, frozen: Date.now() < frozen }), kind = phoneKind(V), fk = kind + V.rid, press_ = kind === "bz" && !!gd.btn;
+    put($("#pi"), `<div class="gt ${gd.tone}"><b>${gd.tag}</b>${gd.rules ? "" : `<button data-a="rules">Rules</button>`}</div><h2 class="${gd.head.replace(/<.*?>/g, "").length > 70 ? "long" : ""}">${gd.head}</h2>${gd.body ? `<p>${gd.body}</p>` : ""}`);
     $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if ($("#ti") && (kind === "type" || kind === "wsol" || !V.mine?.text)) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
     put($("#bx"), phoneExtra(V, p));
     put($("#ph"), `<button class="meb" data-a="edit" aria-label="Edit your player">${ava(p.av)}<span><b>${esc(p.name)}</b>${V.set.teams ? `<i style="color:${TEAMC[p.team]}">${esc(V.teams[p.team].name)}</i>` : V.phase === "lobby" ? "<i>Tap to change</i>" : ""}</span></button><span class="sc"><b>${num(scoreOf(V, p))}</b><i>${V.set.teams ? "team points" : "points"}</i></span>`);
-    $("#bz").className = k; put($("#bl"), label); $("#bl").classList.toggle("sm", !/data-clock/.test(label) && label.length > 4); put($("#bs"), status ? "Lost the TV. Reconnecting" : kind === "bz" ? sub : ""); $("#bs").classList.toggle("warn", !!status);
+    $("#bz").className = press_ ? gd.btn[0] : "msg " + gd.tone; $("#bz").setAttribute("aria-disabled", String(!press_)); $("#bz").tabIndex = press_ ? 0 : -1; put($("#bl"), press_ ? `${gd.btn[1]}<small>Tap here</small>` : `${gd.zone || `<b class="bigz">${gd.tone === "good" ? "Nice work!" : gd.tone === "bad" ? "Hang in there" : "Watch the TV"}</b>`}${gd.rules ? "" : "<small>Nothing to tap right now</small>"}`); $("#bl").classList.toggle("sm", press_ && gd.btn[1].length > 4); $("#bl").classList.toggle("xsm", press_ && gd.btn[1].length > 6); put($("#bs"), status ? "Lost the TV. Reconnecting" : ""); $("#bs").classList.toggle("warn", !!status);
     const taken = V.players.filter((x) => x !== p).map((x) => x.av);
-    const el = document.activeElement?.id === "pn"; if (!el || !edit) put($("#pe"), edit ? `<div class="sheet"><div class="card"><label for="pn">Name</label><input id="pn" maxlength="14" value="${esc(p.name)}"><p class="lab">Character</p><div class="avs">${AVS.map((_, i) => `<button data-a="av" data-i="${i}" class="${i === p.av ? "on" : ""}" ${taken.includes(i) ? "disabled" : ""} aria-label="${AVS[i]}">${ava(i)}</button>`).join("")}</div>${V.set.teams ? `<p class="lab">Team${V.phase === "lobby" ? "" : " (ask the host to move you)"}</p><div class="row">${V.teams.map((t, i) => `<button class="btn ${i === p.team ? "on" : ""}" style="--team:${TEAMC[i]}" data-a="tm" data-i="${i}" ${V.phase === "lobby" ? "" : "disabled"}>${esc(t.name)}</button>`).join("")}</div>` : ""}<button class="btn red" data-a="done">Done</button></div></div>` : "");
+    const el = document.activeElement?.id === "pn"; if (!el || !edit) put($("#pe"), rules ? `<div class="sheet"><div class="card"><h2>${MODES[V.mode][0]}</h2>${rulesHTML(V)}<button class="btn red" data-a="rules">Back to the game</button></div></div>` : edit ? `<div class="sheet"><div class="card"><label for="pn">Name</label><input id="pn" maxlength="14" value="${esc(p.name)}"><p class="lab">Character</p><div class="avs">${AVS.map((_, i) => `<button data-a="av" data-i="${i}" class="${i === p.av ? "on" : ""}" ${taken.includes(i) ? "disabled" : ""} aria-label="${AVS[i]}">${ava(i)}</button>`).join("")}</div>${V.set.teams ? `<p class="lab">Team${V.phase === "lobby" ? "" : " (ask the host to move you)"}</p><div class="row">${V.teams.map((t, i) => `<button class="btn ${i === p.team ? "on" : ""}" style="--team:${TEAMC[i]}" data-a="tm" data-i="${i}" ${V.phase === "lobby" ? "" : "disabled"}>${esc(t.name)}</button>`).join("")}</div>` : ""}<button class="btn red" data-a="done">Done</button></div></div>` : "");
   }
   app.addEventListener("submit", (e) => { if (e.target.id !== "tf") return; e.preventDefault(); const i = $("#ti"), t = i.value.trim(); if (!t || !V) return; if (L.send({ t: V.wh ? "wtry" : V.phase === "typing" ? "guess" : "write", rid: V.rid, text: t })) { navigator.vibrate?.(30); if (V.phase === "typing") { i.value = ""; i.focus(); } else i.blur(); } });
   function press() {
@@ -402,8 +393,8 @@ function startPlayer(code) {
     if (!["open", "called", "answering"].includes(V.phase) || p.lock || V.cur === p.id || pressed === V.rid) return;
     if (L.send({ t: "buzz", rid: V.rid, at: L.now() })) { pressed = V.rid; navigator.vibrate?.(60); render(); }
   }
-  setInterval(() => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }, 100);
-  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "fch") return void L.send({ t: "fch", play: i === 1 }); if (a === "wspin") { navigator.vibrate?.(60); return void L.send({ t: "wspin" }); } if (a === "wask") return void L.send({ t: "wask", k: b.dataset.k }); if (a === "wl") return void L.send({ t: "wl", c: b.dataset.c }); if (a === "pk4") { navigator.vibrate?.(40); return void L.send({ t: "pick", rid: V.rid, i, at: L.now() }); } if (a === "gift") return void L.send({ t: "bgift", i }); if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
+  setInterval(() => { const ge = $("[data-gend]"), en = V && (V.seat?.end || V.fd?.end || V.wh?.end || V.pk?.end || V.part?.end); if (ge && en) { const t = String(Math.max(0, Math.ceil((en - L.now()) / 1000))); if (ge.textContent !== t) ge.textContent = t; } const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }, 100);
+  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "rules") { rules = !rules; return render(); } if (a === "fch") return void L.send({ t: "fch", play: i === 1 }); if (a === "wspin") { navigator.vibrate?.(60); return void L.send({ t: "wspin" }); } if (a === "wask") return void L.send({ t: "wask", k: b.dataset.k }); if (a === "wl") return void L.send({ t: "wl", c: b.dataset.c }); if (a === "pk4") { navigator.vibrate?.(40); return void L.send({ t: "pick", rid: V.rid, i, at: L.now() }); } if (a === "gift") return void L.send({ t: "bgift", i }); if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
   if (code && name && load("jb-in", "") === code) connect(); else joinForm();
   addEventListener("pagehide", () => V && save("jb-in", code));
 }
@@ -429,8 +420,8 @@ function formClick(a, b, redraw) { if (a === "qx") { qf = null; redraw(); return
 
 // ---------- host phone ----------
 function startHost(code, key) {
-  document.body.className = "ph host"; awake(); let V = null, bank = [], tab = "game", status = "join", note = "", val = null, vr = -1, pick = null, confirm = "", draft = {}, bad = "", V0 = "", lists = {}, lk = "quiz", pk = null;
-  const L = new Link(code, () => ({ t: "hello", role: "host", key }), (m) => { if (m.t === "bad") { bad = m.why; L.stop(); } if (m.t === "bank") bank = m.list; if (m.t === "lists") lists = m; if (m.t === "note") toast(m.msg); if (m.t === "s") { V = m; status = ""; const k = m.rid + ":" + m.q?.id; if (V0 !== m.phase) { V0 = m.phase; if (tab === "game" && !/INPUT/.test(document.activeElement?.tagName)) setTimeout(() => scrollTo(0, 0)); } if (k !== vr) { vr = k; val = m.q?.pts ?? null; } } render(); }, (w) => { status = w; render(); });
+  document.body.className = "ph host"; awake(); let ended = false, V = null, bank = [], tab = "game", status = "join", note = "", val = null, vr = -1, pick = null, confirm = "", draft = {}, bad = "", V0 = "", lists = {}, lk = "quiz", pk = null;
+  const L = new Link(code, () => ({ t: "hello", role: "host", key }), (m) => { if (m.t === "over") { ended = true; L.stop(); return render(); } if (m.t === "bad") { bad = m.why; L.stop(); } if (m.t === "bank") bank = m.list; if (m.t === "lists") lists = m; if (m.t === "note") toast(m.msg); if (m.t === "s") { V = m; status = ""; const k = m.rid + ":" + m.q?.id; if (V0 !== m.phase) { V0 = m.phase; if (tab === "game" && !/INPUT/.test(document.activeElement?.tagName)) setTimeout(() => scrollTo(0, 0)); } if (k !== vr) { vr = k; val = m.q?.pts ?? null; } } render(); }, (w) => { status = w; render(); });
   const toast = (t) => { note = t; clearTimeout(toast.t); toast.t = setTimeout(() => { note = ""; render(); }, 4000); render(); };
   const doit = (a, x = {}) => { if (!L.send({ t: "do", a, ...x })) toast("Not connected to the TV yet."); };
   const P = (id) => V.players.find((p) => p.id === id);
@@ -438,7 +429,7 @@ function startHost(code, key) {
   let mk = { pts: null, secs: null };
   function gameTab() {
     const q = V.q, cur = P(V.cur), nextQ = bank.find((x) => !V.used.includes(x.id));
-    const Q = q ? `<div class="hq"><p class="kind">${TYPES[q.type]}<b>${q.pts} points</b></p><p class="hp">${esc(q.prompt) || "Buzzers only"}</p>${q.answer ? `<p class="ha"><span>${q.type === "challenge" ? "Note" : "Answer"}</span>${esc(q.answer)}</p>` : ""}</div>` : "";
+    const Q = q ? `<div class="hq"><p class="kind">${TYPES[q.type]}<b>${q.pts} points</b></p><p class="hp">${esc(q.prompt) || "Buzzers only"}</p>${q.answer ? `<p class="ha"><span>${q.type === "challenge" ? "Note" : q.type === "word" ? "One song that works" : "Answer"}</span>${esc(q.answer)}</p>` : ""}</div>` : "";
     const live = hostModeLive(V); if (live !== null) return live;
     const line = V.queue.length ? `<p class="hl">In line: ${V.queue.map((x) => esc(P(x.id)?.name)).join(", ")}</p>` : "";
     if (V.phase === "ready") return `${Q}<button class="btn go xl" data-a="open" data-key=" ">${q.type === "word" ? "Show the word" : "Open buzzers"}${kb("Space")}</button><button class="btn" data-a="cancel">Back out</button>`;
@@ -459,7 +450,7 @@ function startHost(code, key) {
   function qTab() {
     const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["movies", "Movies"], ["feud", "Face-Off"], ["puzzles", "Wheel"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
     if (lk !== "quiz") return top + hostLists(lk, lists, { draft });
-    return top + `<div class="row"><button class="btn gold" data-a="newq">Add a question</button><button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
+    return top + `<div class="row"><button class="btn gold" data-a="newq">Add a question</button>${MOREQ.some((q) => !bank.some((x) => x.prompt === q.prompt)) ? `<button class="btn" data-a="morequiz">Add ${MOREQ.length} Christmas trivia questions</button>` : ""}<button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
   }
   const busy = () => LIVE.includes(V.phase);
   function pTab() {
@@ -474,9 +465,11 @@ function startHost(code, key) {
     <h2>Made-up rounds</h2><div class="stk"><span>Seconds</span>${step("secs", V.set.secs, 5)}</div><div class="stk"><span>Points</span>${step("pts", V.set.pts, 50)}</div>
     <h2>Buzzers</h2>${t("early", "Freeze early buzzers", "Tapping before buzzers open costs one second")}
     <h2>TV sound</h2>${t("voice", "Say names out loud")}${t("read", "Read questions out loud")}${t("sfx", "Sound effects")}${t("music", "8-bit music", "Plays in the menu and quiet moments, and stops for songs")}<div class="stk"><span>Music volume</span>${step("vol", V.set.vol, 1)}</div>
-    <h2>Casting to a TV</h2>${t("lite", "Still background", "Stops the snow and lights so a cast has less to send. Turn it on if sound or picture stutters")}`;
+    <h2>Casting to a TV</h2>${t("lite", "Still background", "Stops the snow and lights so a cast has less to send. Turn it on if sound or picture stutters")}
+    <h2>Finished playing?</h2><button class="btn red xl" data-a="endgame">${confirm === "endgame" ? "Tap again to end it for everyone" : "End this game session"}</button><p class="fine">Signs out every phone, erases the scores and sends the TV back to the front page. This can't be undone. Questions, songs and movies you added are kept. To keep everyone in and just reset, use Start over instead.</p>`;
   }
   function render() {
+    if (ended) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><h2>The game is over</h2><p>Every phone has been signed out and the TV is back on the front page. You can close this window.</p></div>`);
     if (bad) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p class="warn">${esc(bad)}</p><p>Press H on the TV's keyboard, or its Host code button, and scan the new code.</p></div>`);
     if (!V) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p>${status === "join" ? "Connecting to the TV" : "Still trying to reach the TV. Use the same Wi-Fi as the TV and keep its page open."}</p></div>`);
     if (qf && $("#qform") && !render.f) { return; }
@@ -521,6 +514,8 @@ function startHost(code, key) {
     else if (a === "pick") pick = pick === id ? null : id;
     else if (a === "adj") doit("score", { id, v }); else if (a === "tadj") doit("tscore", { i, v }); else if (a === "mv") doit("team", { id, i });
     else if (a === "kick") { if (ask("k" + id)) doit("kick", { id }); } else if (a === "reset") { if (ask("reset")) doit("reset"); }
+    else if (a === "endgame") { if (ask("endgame")) doit("endgame"); }
+    else if (a === "flt") doit("flt", { g: k, f: b.dataset.f, v: b.dataset.v });
     else if (a === "delq") { if (ask("d" + id)) doit("delq", { id }); }
     else if (a === "newq") { qf = newQ(); return redraw(); } else if (a === "editq") { qf = { ...bank.find((x) => x.id === id), img: "" }; return redraw(); }
     else if (a === "push") { if (ask("push")) { const l = await Bank.get(); l.forEach((q, n) => doit("bankall", { list: [q], i: n, last: n === l.length - 1 })); } }

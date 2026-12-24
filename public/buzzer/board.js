@@ -110,7 +110,7 @@ const BoardEngine = {
     const go = { bgo: () => free && this.startTurn(), broll: () => this.roll(), bgift: () => this.give(m.i), bdare: () => this.dare(!!m.ok), bnew: () => { if (free) { this.newBoard(); S.phase = "idle"; S.q = null; S.last = null; } }, blen: () => { if (free && [20, 30, 40].includes(m.v)) { S.set.boardLen = m.v; this.newBoard(); } }, bmove: () => { if (b && free && S.teams[m.i]) b.pos[m.i] = clamp(b.pos[m.i] + Math.sign(m.v), 0, b.n - 1); }, bpass: () => { if (b && free) b.q.shift(); }, bturn: () => { if (b && free && S.teams[m.i]) b.q.push(m.i); }, bstop: () => { if (S.phase === "board") { b.turn = null; S.phase = b.won !== null ? "final" : "idle"; if (b.won !== null) this.fx("win"); } } }[a];
     if (!go) return false; go(); this.changed(); return true;
   },
-  boardView() { const S = this.S, b = S.b, T = b?.turn; if (!S.set.board || !b) return { b: null }; return { b: { n: b.n, pos: b.pos, q: b.q, won: b.won, skip: b.skip, dbl: b.dbl, shield: b.shield, turn: T && { t: T.t, step: T.step, die: T.die, msg: T.msg || "", worth: T.worth || 0, pick: T.pick ?? null, perk: T.step === "open" && T.opts ? PERKS[T.opts[T.pick]].n : "" } } }; }
+  boardView() { const S = this.S, b = S.b, T = b?.turn; if (!S.set.board || !b) return { b: null }; return { b: { n: b.n, pos: b.pos, q: b.q, won: b.won, skip: b.skip, dbl: b.dbl, shield: b.shield, turn: T && { t: T.t, step: T.step, die: T.die, msg: T.msg || "", worth: T.worth || 0, pick: T.pick ?? null, ...(["open", "dare"].includes(T.step) && T.opts && PERKS[T.opts[T.pick]] ? { perk: PERKS[T.opts[T.pick]].n, desc: PERKS[T.opts[T.pick]].d } : { perk: "", desc: "" }) } } }; }
 };
 const S_ok = (b) => b.won === null;
 
