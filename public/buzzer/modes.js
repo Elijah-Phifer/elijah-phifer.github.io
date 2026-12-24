@@ -179,6 +179,7 @@ const Yt = {
   stop() { clearInterval(this.iv); document.body.classList.remove("playing"); if (this.peeking) this.peek(false); if (this.on) { this.on = false; try { this.p.pauseVideo(); } catch (e) {} } },
   sync(S) { // show the video only once the round is over
     const show = isClip(S.q) && (S.q.type === "song" || S.set.trailer) && S.phase === "reveal" && this.primed === S.q.id;
+    if (show || !isClip(S.q) || !["open", "typing", "pick", "decide"].includes(S.phase)) this.peeking = false; // a peek never outlives its round
     if (show && !this.shown) { this.shown = true; clearInterval(this.iv); this.on = false; document.body.classList.remove("playing"); this.p.unMute(); this.p.setVolume(80); this.p.seekTo(this.at, true); this.p.playVideo(); clearTimeout(this.rv); if (S.q.type === "movie") this.rv = setTimeout(() => { if (this.shown) this.p.pauseVideo(); }, 15000); }
     if (!show && this.shown) { this.shown = false; clearTimeout(this.rv); if (!isClip(S.q) || S.phase !== "ready") try { this.p.pauseVideo(); } catch (e) {} }
     if (!isClip(S.q) && this.on) this.stop(); if (isClip(S.q) && this.on && ["called", "answering"].includes(S.phase)) this.stop(); if (!isClip(S.q) && (this.primed || this.busy)) { this.tok++; this.primed = null; this.busy = false; try { this.p?.pauseVideo(); } catch (e) {} }
