@@ -2,10 +2,10 @@
 // Tags are  era who kinds level : era 1-4, who b (kids can get it too) or a (mostly adults will), kinds are letters, level 1-3.
 "use strict";
 const FLT = {
-  songs: { era: [[1, "Before 1960"], [2, "60s and 70s"], [3, "80s and 90s"], [4, "2000 and newer"]], kind: [["p", "Pop and rock"], ["s", "Soul, R&B and rap"], ["c", "Old-school classics"], ["h", "Carols and instrumentals"], ["f", "Funny and kid songs"], ["y", "Country"]] },
+  songs: { era: [[1, "Before 1960"], [2, "60s and 70s"], [3, "80s and 90s"], [4, "2000 and newer"]], kind: [["p", "Pop and rock"], ["s", "Soul, R&B and rap"], ["c", "Old-school classics"], ["h", "Carols and instrumentals"], ["f", "Funny and kid songs"], ["y", "Country"], ["j", "Jazz singers"]] },
   movies: { era: [[1, "Before 1980"], [2, "80s and 90s"], [3, "2000s"], [4, "2010 and newer"]], kind: [["f", "Family"], ["c", "Comedy"], ["r", "Romance and drama"], ["m", "Musical"], ["a", "Action"], ["t", "Cartoon"]] }
 };
-const FBK = { songs: "Otis, Stevie, Luther, Whitney, The Jackson 5 and more", movies: "The Wiz, This Christmas, Friday After Next and more" };
+const FBK = { songs: "Otis, Stevie, Luther, Whitney, Ella, The Jackson 5 and more", movies: "The Wiz, This Christmas, Friday After Next and more" };
 const FWHO = [["", "Everyone"], ["k", "Mostly kids"], ["a", "Mostly adults"]], FLV = [[1, "Easy"], [2, "Medium"], [3, "Hard"]];
 const setTag = (x, t) => { const [e, w, k, l] = t.split(" "); Object.assign(x, { era: +e, who: w, kind: k, lv: +l }); return x; };
 const fits = (x, f) => !x.era || !f || ((!f.bk || x.bk) && (!f.who || x.who === (f.who === "k" ? "b" : "a")) && (!f.era.length || f.era.includes(x.era)) && (!f.kind.length || f.kind.some((k) => x.kind.includes(k))) && (!f.lv.length || f.lv.includes(x.lv)));
@@ -109,7 +109,30 @@ Their flight got canceled, so this couple has to visit all of their divorced par
 The Grinch's neighbors are at it again in this cartoon, and this time Benedict Cumberbatch is the one doing the complaining.|The Grinch (2018)|Klaus;Arthur Christmas;Frosty the Snowman|the grinch;grinch;how the grinch stole christmas|4 b ft 1`.split("\n").map((l) => { const [q, title, wrong, alt, t] = l.split("|"); return setTag({ id: "mx" + slug(title), q, title, wrong: wrong.split(";"), alt: alt ? alt.split(";") : [], yt: "", at: 0, meme: null }, t); }));
 
 // ---- Black Christmas favorites: a filter of its own, on top of the others
-SONGS.forEach((x) => { x.bk = /Mariah|Stevie|Jackson 5|Otis|Temptations|Luther|Whitney|Donny|Mahalia|Nat King|Eartha|Darlene|Ronettes|Crystals|Run-DMC|Mathis|Drifters|Charles Brown|Boyz|Emotions|Kurtis|Ray Charles|CeeLo|Fantasia|Nancy Wilson|LaBelle/.test(x.by); });
+// jazz singers
+SONGS.push(...`DUyxx4Hsjeg|Jingle Bells|Ella Fitzgerald||2 b cj 1
+xBtpDRKGpNU|Santa Claus Is Coming to Town|Ella Fitzgerald|santas coming to town|2 b cj 1
+NRSvczD9840|Sleigh Ride|Ella Fitzgerald||2 b cj 2
+QsMrCFeacS0|Have Yourself a Merry Little Christmas|Ella Fitzgerald|merry little christmas|2 b cj 1
+eJ2OWo0wfiU|Let It Snow! Let It Snow! Let It Snow!|Ella Fitzgerald|let it snow|2 b cj 1
+Pc5i3_7_u9w|Rudolph the Red-Nosed Reindeer|Ella Fitzgerald|rudolph;red nosed reindeer|2 b cj 1
+cqIpxPvhb_8|'Zat You, Santa Claus?|Louis Armstrong|is that you santa claus;zat you santa|1 a cj 2
+F12a21dx144|Cool Yule|Louis Armstrong||1 a cj 3
+vWw9AEe0i38|Christmas in New Orleans|Louis Armstrong||1 a cj 3
+RiT1lZ6pkK4|The Christmas Song|Mel Tormé|chestnuts roasting on an open fire;merry christmas to you;chestnuts|2 a cj 1
+NckGJ2Nx2Rc|Silent Night|Dinah Washington||1 b hj 1
+r0KWCfonbms|Jingle Bells|Diana Krall||4 b cj 2
+cfzK-pXE5-A|The Man with the Bag|Kay Starr|everybodys waiting for the man with the bag;man with the bag|1 a cj 2
+0zROxhiH5EE|It's Christmas Time Again|Peggy Lee|christmas time again|1 a cj 3
+wYUDVjHTchs|Christmas Time Is Here|Nancy Wilson|charlie brown christmas|4 b cj 2
+d2jKgrhBGJ4|Angels We Have Heard on High|Nancy Wilson|gloria;angels we have heard|4 b hj 2
+yI6m2WQxxhE|The Christmas Song|Nancy Wilson|chestnuts roasting on an open fire;merry christmas to you;chestnuts|4 b cj 1
+6eY7lQLLftA|Santa Baby|Laufey||4 b cj 1
+LaR1u3z7wpA|The First Noel|Nat King Cole|first noel|2 b hj 1
+KtZ6rmdfUv8|Away in a Manger|Nat King Cole||2 b hj 1
+APaZ3lGZWbg|Frosty the Snowman|Nat King Cole|frosty|1 b cfj 1`.split("\n").map((l) => { const [yt, title, by, alt, t] = l.split("|"); return setTag({ id: "s" + yt, yt, title, by, alt: alt ? alt.split(";") : [] }, t); }));
+SONGS.forEach((x) => { if (/Nat King|Nancy Wilson|Guaraldi|Eartha|Sinatra/.test(x.by) && x.kind && !x.kind.includes("j")) x.kind += "j"; });
+SONGS.forEach((x) => { x.bk = /Mariah|Stevie|Jackson 5|Otis|Temptations|Luther|Whitney|Donny|Mahalia|Nat King|Eartha|Darlene|Ronettes|Crystals|Run-DMC|Mathis|Drifters|Charles Brown|Boyz|Emotions|Kurtis|Ray Charles|CeeLo|Fantasia|Nancy Wilson|LaBelle|Ella Fitz|Armstrong|Dinah Wash/.test(x.by); });
 MOVIES.forEach((x) => { x.bk = ["A Madea Christmas", "Holiday Rush", "The Best Man Holiday", "The Preacher's Wife", "The Perfect Holiday", "Trading Places", "A Diva's Christmas Carol", "Black Nativity", "Merry Liddle Christmas", "Friday After Next", "This Christmas", "Candy Cane Lane", "Jingle Jangle", "Almost Christmas", "Meet Me Next Christmas", "Last Holiday", "The Wiz", "Dashing Through the Snow", "The Kid Who Loved Christmas", "Boxing Day", "Holiday Heart"].includes(x.title); });
 
 // ---- song association

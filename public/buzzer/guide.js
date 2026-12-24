@@ -2,7 +2,7 @@
 // If there is something to press, guide() returns btn. If not, the big area is a flat message that says so.
 "use strict";
 const RULES = (V) => {
-  const s = V.set, m = V.mode, lose = "A wrong answer costs points.", board = s.board && m !== "partner" ? ["Winning a round earns your team a roll on the Christmas board."] : [];
+  const s = V.set, m = V.mode, lose = "A wrong answer costs points.", board = s.board && m !== "partner" ? ["Winning a round earns your team a roll on the Christmas board.", `Everyone stops on the last space before the lodge. Roll a 4, 5 or 6 there or you go back to space ${V.b?.back || 25}.`] : [];
   const say = "Say your answer out loud before the clock runs out.", r = {
     quiz: ["A question goes up on the TV and on this phone.", "Tap Buzz if you know it. The first one in gets the turn.", say, lose],
     assoc: s.assocStyle === "seat" ? [`One person takes the hot seat and gets ${s.setN} words.`, "When you know a song with the word in it, tap Buzz.", `Start singing within ${s.startSecs} seconds.`, "The faster you buzz, the more it's worth."] : [s.assocStyle === "teams" ? "One person from each team plays at a time. This phone tells you when it's you." : "Everybody plays at once.", "A word goes up. Think of a song with that word in the title or lyrics.", "Tap Buzz first, then sing that part out loud.", "The host decides if it counts. A miss costs points."],
@@ -22,12 +22,13 @@ function guide(V, p, o = {}) {
   const g = (tone, tag, head, body = "", x = {}) => ({ tone, tag, head, body, ...x }), clk = "<span data-clock></span>", end = "<span data-gend></span>", q = V.q, w = q?.type === "word", song = q?.type === "song", mov = q?.type === "movie", ph = V.phase;
   const watch = (head, body, x) => g("wait", "Just watch", head, body, x);
 
-  if (ph === "lobby") return g("good", "You're in!", "Wait for the host to start", "Tap the button to make your character jump on the TV. Tap your name to change it.", { btn: ["test", "Tap me"] });
+  if (ph === "lobby") return g("good", "You're in!", "Wait for the host to start", "Tap the big button to jump on the TV, or tap Dance to show off. Tap your name to change it.", { btn: ["test", "Tap me"] });
   if (ph === "final") { const s = tm ? V.teams.map((t) => t.score) : V.players.map((x) => x.score), me = tm ? V.teams[p.team].score : p.score, r = s.filter((x) => x > me).length; return g(r ? "wait" : "good", "Game over", r ? "Thanks for playing!" : tm ? `Team ${mine} wins!` : "You win!", r ? "Look at the TV to see who won." : "Take a bow.", { zone: `<b class="bigz">${["1st", "2nd", "3rd"][r] || r + 1 + "th"} place</b>` }); }
 
   if (V.b?.turn && ph === "board") {
     const t = V.b.turn, us = p.team === t.t, tn = T(t.t);
     if (t.step === "roll") return us ? g("go", "Your team's turn", "Tap to roll the die", `Anyone on ${tn} can tap it.`, { btn: ["go", "Roll"] }) : watch(`${tn} is rolling`, "Your team rolls when you win a round.");
+    if (t.step === "xroll") return us ? g("go", "Back to Christmas", "Roll a 4, 5 or 6 to stay!", `Roll a 1, 2 or 3 and you go back to space ${V.b.back}.`, { btn: ["go", "Roll"] }) : watch(`${tn} has to roll a 4, 5 or 6`, `Anything lower sends them back to space ${V.b.back}.`);
     if (t.step === "gift") return us ? g("go", "Your team's turn", "Tap one gift to open it", "Talk it over with your team. The first tap counts.") : watch(`${tn} is picking a gift`, "Watch the TV to see what they get.");
     if (t.step === "dare") return us ? g("go", "Your team's turn", "Do the dare on the TV!", `${t.worth} points if you pull it off.`, { zone: `<b class="bigz">${esc(t.perk)}</b><span>${esc(t.desc)}</span>` }) : watch(`${tn} has a dare`, "Watch closely. The host decides if they did it.");
     return watch(us ? "Your piece is moving" : `${tn} is moving`, "Look at the TV.", t.perk ? { zone: `<b class="bigz">${esc(t.perk)}</b><span>${esc(t.desc)}</span>` } : {});

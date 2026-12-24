@@ -35,19 +35,20 @@ function score(t) { // [beatTime(quarters), midi, lengthQuarters, voice]
 // Each tune is rendered to one finished recording first, then simply played back. Nothing is scheduled live,
 // so a busy page (casting, animation) can't make notes drop out.
 const Band = {
-  mode: null, vol: .5, order: null, cache: new Map(), tok: 0,
+  soft: false, mode: null, vol: .5, order: null, cache: new Map(), tok: 0,
   play(mode) { // "carols", "calm", "groove", "tense" or null
     if (mode === this.mode) return; const was = this.mode; this.mode = mode;
     if ((was === "carols" || was === "calm") && this.on) this.keep = { t: this.tune, beat: this.beat(), was };
     this.stopNow(); if (mode && Sfx.ac) this.start(); this.onName?.();
   },
+  setSoft(v) { v = !!v; if (v === this.soft) return; this.soft = v; const m = this.mode; if (m) { this.play(null); this.play(m); } },
   setVol(v) { this.vol = v; if (this.g) this.g.gain.setTargetAtTime(v, Sfx.ac.currentTime, .03); },
   stopNow() { this.tok++; clearTimeout(this.nx); this.making = false; if (this.g) { const g = this.g, s = this.src, a = Sfx.ac; try { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, a.currentTime, .05); s.onended = null; s.stop(a.currentTime + .4); } catch (e) {} this.g = this.src = null; } this.on = false; },
   beat() { return this.on ? Math.max(0, (Sfx.ac.currentTime - this.t0) / this.spb) : 0; },
   next() { const L = TUNES.map((t, i) => i).filter((i) => this.mode === "calm" ? TUNES[i].calm : true); if (!this.order?.length) { this.order = L.filter((i) => i !== this.tune).sort(() => Math.random() - .5); if (this.tune === undefined && this.mode === "carols") this.order = [0, ...this.order.filter((i) => i)]; } let i = this.order.shift(); if (this.mode === "calm" && !TUNES[i].calm) i = L[Math.floor(Math.random() * L.length)]; return i; },
   record(key) { // -> Promise<AudioBuffer>
-    if (this.cache.has(key)) return this.cache.get(key); const p = this.synth(key); this.cache.set(key, p);
-    p.catch(() => this.cache.delete(key)); if (this.cache.size > 5) for (const k of this.cache.keys()) if (k !== key && k !== this.tune && !LOOPS[k]) { this.cache.delete(k); break; }
+    const sf = this.soft, id = (k) => (sf ? "~" : "") + k, ck = id(key); if (this.cache.has(ck)) return this.cache.get(ck); const p = sf ? this.mellow(key) : this.synth(key); this.cache.set(ck, p);
+    p.catch(() => this.cache.delete(ck)); if (this.cache.size > 5) for (const k of this.cache.keys()) if (k !== ck && k !== id(this.tune) && !LOOPS[k.replace("~", "")]) { this.cache.delete(k); break; }
     return p;
   },
   async synth(key) { // write the samples ourselves: quick, and every note starts and ends at zero so nothing clicks
@@ -62,6 +63,17 @@ const Band = {
     const hat = (t, v, d = .03) => { const n0 = Math.round(t * sr), n = Math.min(N - n0, Math.floor(d * sr)); let r = 1; for (let i = 0; i < n; i++) { if (i % 2 === 0) r = Math.random() > .5 ? 1 : -1; x[n0 + i] += r * v * Math.min(1, i / 60) * (1 - i / n); } };
     if (L) for (let i = 0; i < 16; i++) { const t = i * spb / 2, n = L.bass[i]; if (n) note(hz(n), t, spb * .42, "b", 1.15); hat(t, i % 2 ? .03 : .012); if (i % 8 === 4) hat(t, .07, .09); }
     else { let t0 = performance.now(); for (const [b, n, l, v] of sc.ev) { if (v === "h") hat(b * spb, .014); else note(hz(n), b * spb, l * spb, v, 1); if (!document.hidden && performance.now() - t0 > 10) { await new Promise((r) => setTimeout(r)); t0 = performance.now(); } } }
+    return buf;
+  },
+  async mellow(key) { // the soft version: round sine tones that swell in and ring out, a low bass, no ticking, and a little echo
+    const sr = Sfx.ac.sampleRate, L = LOOPS[key], T = L ? null : TUNES[key], sc = T && score(T), spb = 60 / (L || T).bpm, N = Math.ceil((L ? 8 * spb : sc.end * spb + 2) * sr), buf = Sfx.ac.createBuffer(1, N, sr), x = buf.getChannelData(0), W = 2 * Math.PI;
+    const V = { m: [.17, .03, 1.1, .3], a: [.035, .06, .5, .4], b: [.15, .025, .9, .16], p: [.045, .35, .05, .5] }; // loudness, swell, fade per second, ring
+    const note = (f, t, d, v) => { const [g, at, k, ring] = V[v], n0 = Math.round(t * sr), n = Math.floor((d + ring) * sr), h = Math.floor(d * sr), st = W * f / sr, two = v === "b" ? .12 : v === "m" ? .22 : .06, a = at * sr;
+      for (let i = 0; i < n; i++) { let j = n0 + i; if (j >= N) { if (!L) break; j %= N; } const s = i / sr, up = i < a ? .5 - .5 * Math.cos(Math.PI * i / a) : 1, dn = i > h ? (1 + Math.cos(Math.PI * (i - h) / (n - h))) / 2 : 1, e = Math.exp(-s * k); x[j] += g * up * dn * e * (Math.sin(st * i) + two * e * e * Math.sin(2 * st * i)); } };
+    if (L) for (let i = 0; i < 16; i++) { const t = i * spb / 2, n = L.bass[i]; if (n) note(hz(n), t, spb * .45, "b"); if (i % 8 === 0) { note(hz(n + 12), t, spb * 3.6, "p"); note(hz(n + 19), t, spb * 3.6, "p"); } }
+    else { let t0 = performance.now(); for (const [b, n, l, v] of sc.ev) { if (v === "h") continue; note(hz(n), b * spb, l * spb, v); if (!document.hidden && performance.now() - t0 > 10) { await new Promise((r) => setTimeout(r)); t0 = performance.now(); } } }
+    const E = Math.round(spb * .75 * sr); for (let i = E; i < N; i++) x[i] += x[i - E] * .24; let y = 0; const c = 1 - Math.exp(-W * 2400 / sr); for (let i = 0; i < N; i++) { y += c * (x[i] - y); x[i] = y * .74; } // echo, then take the edge off
+    const f = Math.round(.02 * sr); for (let i = 0; i < f; i++) { x[i] *= i / f; x[N - 1 - i] *= i / f; }
     return buf;
   },
   async start() {

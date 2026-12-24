@@ -49,7 +49,7 @@ function rowsOf(t) { // break a puzzle into board rows
 const ShowEngine = {
   // ---- Family Face-Off ----
   feudStart(id) {
-    const S = this.S, set = S.set; set.teams = true; const live = S.teams.map((_, i) => i).filter((i) => S.players.some((p) => p.on && p.team === i)); if (live.length < 2) return this.tell("You need players on at least two teams. Move people in the Players tab.");
+    const S = this.S, set = S.set; if (!set.teams) { set.teams = true; S.autoT = true; } const live = S.teams.map((_, i) => i).filter((i) => S.players.some((p) => p.on && p.team === i)); if (live.length < 2) return this.tell("You need players on at least two teams. Move people in the Players tab.");
     const x = this.take("feud", id); if (!x) return; S.frot = (S.frot || 0) + 1; const a = live.length > 2 ? live[S.frot % live.length] : live[0], b = live.length > 2 ? live[(S.frot + 1) % live.length] : live[1], r = this.reps(); S.rep[a]++; S.rep[b]++; clearTimeout(this.settle); this.settle = null;
     Object.assign(S, { mode: "feud", q: null, last: null, only: null, cur: null, queue: [], out: [], rid: S.rid + 1, phase: "feud", fprev: [], g: { q: x.q, ans: x.ans.map((y) => ({ ...y, open: false })), pair: [a, b], reps: [r[a], r[b]], step: "intro", first: null, cur: null, win: null, ctl: null, strikes: 0, bank: 0, mult: set.feudMult, ti: 0, end: 0, up: false, xt: 0 } });
   },

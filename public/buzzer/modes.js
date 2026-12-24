@@ -3,9 +3,9 @@
 "use strict";
 const MODES = { quiz: ["Quiz and made-up rounds", "Your own questions, pictures and challenges, or anything you make up live"], assoc: ["Song association", "A word goes up. Buzz, then sing a song that has it in the title or lyrics"], song: ["Guess that Christmas song", "A second or two of a song plays. Vote for more if you need it"], movie: ["Guess that Christmas movie", "Read the clue and name the movie"], feud: ["Family Face-Off", "Guess the most popular answers. Three strikes and the other team can steal"], wheel: ["The Christmas Wheel", "Spin, pick letters and solve the puzzle"], partner: ["Do you know your partner?", "One of you answers, the other guesses the answer"] };
 const LIVE = ["called", "answering", "open", "typing", "seat", "write", "review", "pick", "board", "feud", "wheel"];
-const CFG = { assocStyle: "teams", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5, lite: false, fresh: false, movieStyle: "pick", moviePts: 200, movieSecs: 30, movieAns: 10, peek: true, trailer: true, board: false, boardLen: 30, boardBonus: 500, feudMult: 2, feudSecs: 10, wheelStyle: "spin", wheelSecs: 25, vowel: 50, tossMs: 1300 };
+const CFG = { assocStyle: "free", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5, lite: false, fresh: true, soft: false, boardMap: "mix", movieStyle: "pick", moviePts: 200, movieSecs: 30, movieAns: 10, peek: true, trailer: true, board: false, boardLen: 30, boardBonus: 500, feudMult: 2, feudSecs: 10, wheelStyle: "spin", wheelSecs: 25, vowel: 50, tossMs: 1300 };
 const LIM = { secs: [3, 600], level: [0, 4], assocSecs: [3, 120], findSecs: [3, 120], startSecs: [1, 30], setN: [1, 20], songSecs: [3, 120], clip: [1, 30], more: [1, 30], votePct: [10, 100], partSecs: [15, 300], vol: [0, 10], movieSecs: [5, 180], movieAns: [3, 120], boardLen: [20, 40], boardBonus: [0, 5000], feudMult: [1, 3], feudSecs: [3, 60], wheelSecs: [5, 120], vowel: [0, 1000], tossMs: [400, 5000] };
-const OPTS = { assocStyle: ["teams", "seat", "free"], songStyle: ["buzz", "type", "teams"], movieStyle: ["pick", "buzz", "type", "teams"], wheelStyle: ["spin", "toss"] };
+const OPTS = { assocStyle: ["teams", "seat", "free"], songStyle: ["buzz", "type", "teams"], movieStyle: ["pick", "buzz", "type", "teams"], wheelStyle: ["spin", "toss"], boardMap: ["mix", "wonder", "candy", "night", "shop", "bayou"] };
 const isClip = (q) => !!q && (q.type === "song" || (q.type === "movie" && !!q.yt)); // rounds that use the YouTube player
 const pick1 = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -81,10 +81,14 @@ const ModeEngine = {
     S.phase = "reveal"; this.changed();
   },
   // host commands; returns true when handled
+  // Some games can't be played without teams. They turn teams on, and teams go back off when you leave.
+  needTeams() { const S = this.S, t = S.set; return t.board && !!S.b && S.mode !== "partner" || S.mode === "feud" || (S.mode === "assoc" && t.assocStyle === "teams") || (S.mode === "song" && t.songStyle === "teams") || (S.mode === "movie" && t.movieStyle === "teams"); },
+  autoTeams() { const S = this.S, need = this.needTeams(); if (need && !S.set.teams) { S.set.teams = true; S.autoT = true; } else if (!need && S.autoT && !S.set.board) { S.set.teams = false; S.autoT = false; } },
   modeHost(a, m) {
     const S = this.S, g = S.g, free = !LIVE.includes(S.phase), set = S.set;
     const go = {
-      mode: () => { if (free && MODES[m.k]) { if (set.fresh && m.k !== S.mode && (S.players.some((p) => p.score) || S.teams.some((t) => t.adj))) this.zero(); S.mode = m.k; S.phase = "idle"; S.q = null; S.last = null; S.g = null; S.only = null; if (m.k === "assoc" && set.assocStyle === "teams") set.teams = true; if ((m.k === "song" && set.songStyle === "teams") || (m.k === "movie" && set.movieStyle === "teams") || m.k === "feud") set.teams = true; } },
+      mode: () => { if (free && MODES[m.k]) { if (set.fresh && m.k !== S.mode && (S.players.some((p) => p.score) || S.teams.some((t) => t.adj))) this.zero(); S.mode = m.k; S.phase = "idle"; S.q = null; S.last = null; S.g = null; S.only = null; this.autoTeams(); } },
+      party: () => { if (free) { this.fx("win"); this.onDance?.(S.players.filter((p) => p.on).map((p) => p.id), 12000); } },
       flt: () => { const f = S.flt[m.g]; if (!f) return; if (m.f === "clear") S.flt[m.g] = noFlt(); else if (m.f === "who" && FWHO.some(([v]) => v === m.v)) f.who = m.v; else if (m.f === "bk") f.bk = !f.bk; else if (["era", "kind", "lv"].includes(m.f)) { const o = (m.f === "lv" ? FLV : FLT[m.g][m.f]).map(([v]) => v), v = o.find((x) => String(x) === String(m.v)); if (v === undefined) return; f[m.f] = f[m.f].includes(v) ? f[m.f].filter((x) => x !== v) : [...f[m.f], v]; if (f[m.f].length === o.length) f[m.f] = []; } },
       reroll: () => { if (["words", "songs", "movies", "partner", "feud", "puzzles"].includes(m.k)) this.upNext(m.k, true); },
       swap: () => { if (S.teams[m.i]) S.rep[m.i]++; },
@@ -253,7 +257,8 @@ function tuneFor(S) {
 
 // ---------- player phones ----------
 const phoneKind = (V) => V.fd || V.wh ? showKind(V) || "bz" : V.phase === "pick" ? "pick" : V.phase === "board" && V.b?.turn?.step === "gift" && V.players.find((p) => p.id === V.you)?.team === V.b.turn.t ? "gift" : V.phase === "typing" && !(V.typ.teams && V.typ.solved.includes(V.players.find((p) => p.id === V.you)?.team)) ? "type" : V.phase === "write" && V.mine?.role ? "write" : "bz";
-function phoneExtra(V, me) { // under the buzzer: vote for a longer clip
+function phoneExtra(V, me) { // under the buzzer: vote for a longer clip, or dance while there's nothing to do
+  if (DANCE.includes(V.phase) && !(V.phase === "board" && V.b?.turn?.t === me.team && ["roll", "gift", "xroll"].includes(V.b.turn.step))) return `<button class="btn dbtn" data-a="dance">Dance on the TV</button>`;
   if (!V.clip || !["open", "typing", "pick"].includes(V.phase) || V.clip.st !== "ok" || (V.phase === "open" && me.lock) || (V.phase === "pick" && V.mine?.pick != null)) return ""; const v = V.clip.votes.includes(me.id);
   return `<button class="btn ${v ? "on" : ""}" data-a="vote" ${v ? "disabled" : ""}>${v ? "Voted" : V.q?.type === "movie" ? "Vote to show a peek of the movie" : "Vote to play more of it"} (${V.clip.votes.length} of ${V.clip.need})</button>`;
 }
