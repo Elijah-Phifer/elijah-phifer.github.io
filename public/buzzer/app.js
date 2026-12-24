@@ -23,7 +23,7 @@ const linkTo = (hash) => location.href.split("#")[0] + "#" + hash;
 const img = (url) => /^sprite:\w+$/.test(url || "") ? spriteURL(url.slice(7), 240) : /^data:image\/(png|jpeg|webp|gif);base64,/.test(url || "") ? url : "";
 const ava = (i, cls = "") => `<span class="ava ${cls}" style="--t:${TILE[i % 12]}"><img src="${spriteURL(AVS[i % 12])}" alt=""></span>`;
 const TEAMC = ["#f04438", "#35b45a", "#ffd23f", "#4aa3df"];
-const TYPES = { trivia: "Trivia", challenge: "Challenge", picture: "Picture", live: "Live round", word: "Song association", song: "Christmas song" };
+const TYPES = { trivia: "Trivia", challenge: "Challenge", picture: "Picture", live: "Live round", word: "Song association", song: "Christmas song", movie: "Christmas movie" };
 let wl; const awake = async () => { try { wl = await navigator.wakeLock?.request("screen"); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && wl) awake(); });
 
@@ -34,6 +34,8 @@ const Bank = {
     try { const d = await this.db(); const v = await new Promise((ok, no) => { const r = d.transaction("kv").objectStore("kv").get("q"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); if (Array.isArray(v)) return v.map(cleanQ).filter(Boolean); } catch (e) {}
     return STARTER.map(cleanQ);
   },
+  async pics() { const d = await this.db(); return new Promise((ok, no) => { const r = d.transaction("kv").objectStore("kv").getAllKeys(); r.onsuccess = () => ok(r.result.filter((k) => String(k).startsWith("m:")).map((k) => k.slice(2))); r.onerror = () => no(r.error); }).catch(() => []); },
+  async pic(id, v) { const d = await this.db(); return new Promise((ok, no) => { const t = d.transaction("kv", v === undefined ? "readonly" : "readwrite"), st = t.objectStore("kv"), r = v === undefined ? st.get("m:" + id) : v ? st.put(v, "m:" + id) : st.delete("m:" + id); t.oncomplete = () => ok(r.result); t.onerror = () => no(t.error); }); },
   async set(list) { try { const d = await this.db(); await new Promise((ok, no) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(list, "q"); t.oncomplete = ok; t.onerror = () => no(t.error); }); return true; } catch (e) { return false; } }
 };
 function cleanQ(q) {
@@ -174,7 +176,7 @@ class Game {
     // Phones report when the button was pressed on the TV's clock, so slow Wi-Fi doesn't cost anyone the buzz.
     const now = Date.now(), at = clamp(Number(m.at) || now, Math.max(S.openedAt, now - 400), now);
     S.queue.push({ id: p.id, at, ms: at - S.openedAt + (S.openAcc || 0) });
-    if (S.phase === "open" && !this.settle) { this.fx("buzz"); S.q?.type === "song" && this.yt?.stop(); this.settle = setTimeout(() => { this.settle = null; if (S.phase === "open") { S.queue.sort((a, b) => a.at - b.at); this.call(); } }, 180); }
+    if (S.phase === "open" && !this.settle) { this.fx("buzz"); isClip(S.q) && this.yt?.stop(); this.settle = setTimeout(() => { this.settle = null; if (S.phase === "open") { S.queue.sort((a, b) => a.at - b.at); this.call(); } }, 180); }
     this.changed();
   }
   locked(p) { const S = this.S; return (S.only && !S.only.includes(p.id)) || S.out.includes(p.id) || (S.set.teams && S.set.teamLock && S.out.some((id) => this.P(id)?.team === p.team)); }
@@ -187,13 +189,13 @@ class Game {
   }
   open(fresh) {
     const S = this.S; clearTimeout(this.settle); this.settle = null; if (fresh) { S.out = []; S.openAcc = 0; }
-    S.rid++; S.queue = []; S.cur = null; S.phase = "open"; S.openedAt = Date.now(); if (S.q?.type === "song") { S.clip.votes = []; } else this.fx("open"); this.changed();
+    S.rid++; S.queue = []; S.cur = null; S.phase = "open"; S.openedAt = Date.now(); if (isClip(S.q)) S.clip.votes = []; if (S.q?.type !== "song") this.fx("open"); this.changed();
   }
-  snap() { const S = this.S; S.hist.push({ p: S.players.map((x) => [x.id, x.score]), t: S.teams.map((x) => x.adj) }); if (S.hist.length > 20) S.hist.shift(); }
-  add(p, n) { const S = this.S; if (!S.set.neg && n < 0) n = -Math.min(-n, Math.max(0, S.set.teams ? this.tscore(p.team) : p.score)); p.score += n; return n; }
+  snap() { const S = this.S; S.hist.push({ p: S.players.map((x) => [x.id, x.score]), t: S.teams.map((x) => x.adj), q: S.b ? [...S.b.q] : null }); if (S.hist.length > 20) S.hist.shift(); }
+  add(p, n) { const S = this.S; if (n > 0 && S.set.board && S.b?.dbl[p.team] > 0) { S.b.dbl[p.team]--; n *= 2; } if (!S.set.neg && n < 0) n = -Math.min(-n, Math.max(0, S.set.teams ? this.tscore(p.team) : p.score)); p.score += n; return n; }
   tscore(i) { return this.S.teams[i].adj + this.S.players.filter((p) => p.team === i).reduce((a, p) => a + p.score, 0); }
   move(p, t) { const T = this.S.teams; if (t === p.team || !T[t]) return; if (T[p.team]) T[p.team].adj += p.score; T[t].adj -= p.score; p.team = t; }
-  play(q) { const S = this.S; clearTimeout(this.settle); this.settle = null; this.say(""); Object.assign(S, { q, only: null, g: null, mode: q.type === "word" ? "assoc" : q.type === "song" ? "song" : "quiz", phase: "ready", rid: S.rid + 1, queue: [], out: [], cur: null, last: null, openAcc: 0, up: false, hold: null }); if (!q.live && !S.used.includes(q.id)) S.used.push(q.id); if (S.set.read && q.prompt && !["word", "song"].includes(q.type)) this.say(q.prompt); this.changed(); }
+  play(q) { const S = this.S; clearTimeout(this.settle); this.settle = null; this.say(""); Object.assign(S, { q, only: null, g: null, mode: q.type === "word" ? "assoc" : q.type === "song" ? "song" : q.type === "movie" ? "movie" : "quiz", phase: "ready", rid: S.rid + 1, queue: [], out: [], cur: null, last: null, openAcc: 0, up: false, hold: null }); if (!q.live && !S.used.includes(q.id)) S.used.push(q.id); if (S.set.read && q.prompt && !["word", "song", "movie"].includes(q.type)) this.say(q.prompt); this.changed(); }
   end() { const S = this.S; if (S.phase === "typing") S.last = null; clearTimeout(this.settle); this.settle = null; S.cur = null; S.queue = []; S.phase = S.q ? "reveal" : "idle"; this.changed(); }
   sendBank(c) { const m = { t: "bank", list: this.bank.map(({ img, ...q }) => ({ ...q, pic: !!img })) }; if (c) return c.send(m); for (const [k, w] of this.conns) if (w.role === "host") k.send(m); }
   async saveBank() { this.sendBank(); if (!await Bank.set(this.bank)) this.tell("The TV couldn't save the questions. They last until the TV page closes."); }
@@ -208,7 +210,7 @@ class Game {
     else if (a === "cancel" && S.phase === "ready") { if (S.only) S.only.forEach((id) => { const t = this.P(id)?.team; if (t !== undefined) S.rep[t] = Math.max(0, S.rep[t] - 1); }); S.only = null; S.used = S.used.filter((x) => x !== S.q?.id); S.q = null; S.phase = "idle"; this.changed(); }
     else if (a === "judge" && cur && ["called", "answering"].includes(S.phase)) {
       const v = int(m.v, S.q?.pts || 0, 0, 1e5); this.snap(); this.say("");
-      if (m.r === "yes") { S.last = { id: cur.id, d: this.add(cur, v), ok: true }; this.fx("yes"); S.cur = null; S.queue = []; S.phase = "reveal"; }
+      if (m.r === "yes") { S.last = { id: cur.id, d: this.add(cur, v), ok: true }; this.earn(cur.team); this.fx("yes"); S.cur = null; S.queue = []; S.phase = "reveal"; }
       else { S.last = { id: cur.id, d: m.r === "no" ? this.add(cur, -v) : 0, ok: false }; this.fx("no"); S.out.push(cur.id); S.phase = "decide"; }
       this.changed();
     }
@@ -217,16 +219,16 @@ class Game {
     else if (a === "end" && ["open", "decide", "called", "answering", "typing"].includes(S.phase)) this.end();
     else if (a === "pause" && S.phase === "answering" && !S.up) { if (S.hold == null) S.hold = Math.max(1, S.deadline - Date.now()); else { S.deadline = Date.now() + S.hold; S.hold = null; } this.changed(); }
     else if (a === "more" && S.phase === "answering") { if (S.up) { S.up = false; S.hold = null; S.deadline = Date.now() + 5000; S.total = 5000; } else if (S.hold != null) S.hold += 5000; else S.deadline += 5000; this.changed(); }
-    else if (a === "undo" && S.hist.length) { const h = S.hist.pop(); h.p.forEach(([id, s]) => { const p = this.P(id); if (p) p.score = s; }); h.t.forEach((v, i) => { if (S.teams[i]) S.teams[i].adj = v; }); S.last = null; this.changed(); }
+    else if (a === "undo" && S.hist.length) { const h = S.hist.pop(); h.p.forEach(([id, s]) => { const p = this.P(id); if (p) p.score = s; }); h.t.forEach((v, i) => { if (S.teams[i]) S.teams[i].adj = v; }); if (h.q && S.b && !S.b.turn) S.b.q = h.q; S.last = null; this.changed(); }
     else if (a === "score") { const p = this.P(m.id); if (p) { this.snap(); p.score += int(m.v, 0, -1e5, 1e5); this.changed(); } }
     else if (a === "tscore" && S.teams[m.i]) { this.snap(); S.teams[m.i].adj += int(m.v, 0, -1e5, 1e5); this.changed(); }
     else if (a === "team") { const p = this.P(m.id); if (p) { S.hist = []; this.move(p, m.i); this.changed(); } }
     else if (a === "kick") { const p = this.P(m.id); if (!p) return; if (p.id === S.cur) this.end(); for (const [k, w] of [...this.conns]) if (w.id === p.id) { k.send({ t: "bad", why: "The host removed you from the game." }); w.id = null; setTimeout(w.bye, 300); } S.hist = []; if (S.teams[p.team]) S.teams[p.team].adj += p.score; S.players = S.players.filter((x) => x !== p); S.queue = S.queue.filter((x) => x.id !== p.id); S.out = S.out.filter((x) => x !== p.id); S.pairs = S.pairs.filter((x) => !x.includes(p.id)); if (S.only) S.only = S.only.filter((x) => x !== p.id); if (S.g?.pid === p.id) { S.phase = "idle"; S.g = null; } this.changed(); }
-    else if (a === "set" && m.k in DEF) { const d = DEF[m.k]; S.set[m.k] = typeof d === "boolean" ? !!m.v : OPTS[m.k] ? (OPTS[m.k].includes(m.v) ? m.v : d) : int(m.v, d, ...(LIM[m.k] || [0, 1e5])); if ((m.k === "assocStyle" || m.k === "songStyle") && m.v === "teams") S.set.teams = true; if (m.k === "level") S.nx.words = null; this.changed(); }
+    else if (a === "set" && m.k in DEF) { const d = DEF[m.k]; S.set[m.k] = typeof d === "boolean" ? !!m.v : OPTS[m.k] ? (OPTS[m.k].includes(m.v) ? m.v : d) : int(m.v, d, ...(LIM[m.k] || [0, 1e5])); if ((m.k === "assocStyle" || m.k === "songStyle") && m.v === "teams") S.set.teams = true; if (m.k === "level") S.nx.words = null; if (m.k === "movieStyle" && m.v === "teams") S.set.teams = true; if (m.k === "board") { if (m.v) this.newBoard(); else if (S.phase === "board") return; } if (m.k === "teams" && !m.v) S.set.board = false; this.changed(); }
     else if (a === "tname" && S.teams[m.i]) { S.teams[m.i].name = String(m.v || "").trim().slice(0, 14) || S.teams[m.i].name; this.changed(); }
-    else if (a === "tcount") { const n = int(m.v, 2, 2, 4); S.hist = []; while (S.teams.length < n) S.teams.push({ name: ["Red", "Green", "Gold", "Blue"][S.teams.length], adj: 0 }); S.players.forEach((p) => { if (p.team >= n) { p.team = S.players.filter((x) => x.team === 0).length <= S.players.filter((x) => x.team === 1).length ? 0 : 1; S.teams[p.team].adj -= 0; } }); S.teams.length = n; this.changed(); }
+    else if (a === "tcount") { const n = int(m.v, 2, 2, 4); S.hist = []; while (S.teams.length < n) S.teams.push({ name: ["Red", "Green", "Gold", "Blue"][S.teams.length], adj: 0 }); S.players.forEach((p) => { if (p.team >= n) { p.team = S.players.filter((x) => x.team === 0).length <= S.players.filter((x) => x.team === 1).length ? 0 : 1; S.teams[p.team].adj -= 0; } }); S.teams.length = n; if (S.b) { S.b.q = S.b.q.filter((i) => i < n); S.b.turn = null; } this.changed(); }
     else if (a === "lobby" || a === "final" || a === "idle") { if (LIVE.includes(S.phase)) return; S.phase = a; S.only = null; S.g = null; S.q = null; S.last = null; if (a === "final") this.fx("win"); this.changed(); }
-    else if (a === "reset") { S.players.forEach((p) => p.score = 0); S.teams.forEach((t) => t.adj = 0); Object.assign(S, { hist: [], used: [], usedx: [], sat: [], rep: [0, 0, 0, 0], only: null, g: null, mode: "quiz", q: null, last: null, cur: null, queue: [], out: [], phase: "lobby" }); this.changed(); }
+    else if (a === "reset") { S.players.forEach((p) => p.score = 0); S.teams.forEach((t) => t.adj = 0); Object.assign(S, { hist: [], used: [], usedx: [], sat: [], rep: [0, 0, 0, 0], only: null, g: null, mode: "quiz", b: null, q: null, last: null, cur: null, queue: [], out: [], phase: "lobby" }); if (S.set.board) this.newBoard(); this.changed(); }
     else if (a === "addq") { const q = cleanQ(m.q); if (!q) return; const i = this.bank.findIndex((x) => x.id === q.id); if (i < 0) this.bank.push(q); else { if (m.keepPic) { q.img = this.bank[i].img; } this.bank[i] = q; } this.saveBank(); }
     else if (a === "delq") { this.bank = this.bank.filter((x) => x.id !== m.id); this.saveBank(); }
     else if (a === "bankall" && Array.isArray(m.list)) { this.up = m.i === 0 ? [] : this.up || []; m.list.map(cleanQ).forEach((q) => q && this.up.push(q)); if (m.last && this.up.length) { this.bank = this.up; this.up = null; S.used = []; this.saveBank(); this.tell(`The TV now has ${this.bank.length} questions.`); this.changed(); } }
@@ -248,13 +250,13 @@ class Game {
     const S = this.S, host = role === "host", show = host || S.phase === "reveal";
     return { ...this.modeView(role), t: "s", code: S.code, phase: S.phase, rid: S.rid, cur: S.cur, ms: S.ms, up: S.up, hold: S.hold ?? null, deadline: S.deadline || 0, total: S.total || 0, callEnd: S.callEnd || 0, last: S.last, out: S.out, queue: S.queue.map((x) => ({ id: x.id, ms: x.ms })),
       teams: S.teams.map((t, i) => ({ name: t.name, score: this.tscore(i) })), set: S.set, players: S.players.map((p) => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, on: p.on, lock: this.locked(p) })),
-      q: S.q && { id: S.q.id, type: S.q.type, prompt: S.q.type === "word" && S.phase === "ready" && role === "player" ? "" : S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
+      q: S.q && { id: S.q.id, type: S.q.type, prompt: ["word", "movie"].includes(S.q.type) && S.phase === "ready" && role === "player" ? "" : S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
   }
   changed() { if (this.pend) return; this.pend = true; queueMicrotask(() => { this.pend = false; const h = this.view("host"), p = this.view("player"); for (const [c, w] of this.conns) { if (!w.role || !c.open) continue; try { c.send(w.role === "host" ? h : { ...p, you: w.id, mine: this.mine(w.id) }); } catch (e) {} } this.persist(); this.onChange?.(); }); }
   persist() { const { q, ...r } = this.S; save("jb-game", { ...r, q: q && { ...q, img: "" }, savedAt: Date.now() }); }
 }
 
-Object.assign(Game.prototype, ModeEngine);
+Object.assign(Game.prototype, ModeEngine, BoardEngine);
 
 // ---------- TV screens ----------
 const scoreOf = (V, p) => V.set.teams ? V.teams[p.team].score : p.score;
@@ -298,14 +300,14 @@ function startTV(old) {
     }
     if (put($("#stage"), h)) { pic = $("#pic"); if (pic) { const u = img(q?.img); if (u !== picURL || !pic._i) { picURL = u; const i = new Image(); i.onload = () => { if (pic) pic._i = i; }; i.src = u; pic._l = 0; } } }
     // contestants
-    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal", "typing", "seat", "write", "review"].includes(s.phase) && G.locked(p), hot = p.id === s.cur && s.phase !== "decide" || (s.phase === "seat" && s.g?.pid === p.id);
+    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal", "typing", "seat", "write", "review", "pick", "board"].includes(s.phase) && G.locked(p), hot = p.id === s.cur && s.phase !== "decide" || (s.phase === "seat" && s.g?.pid === p.id);
       return `<div class="p ${hot ? "cur" : ""} ${p.on ? "" : "off"} ${lk ? "lk" : ""}" data-p="${p.id}" ${s.set.teams ? `style="--team:${TEAMC[p.team]}"` : ""}>${ava(p.av)}<b class="${p.name.length > 9 ? "ln" : ""}">${esc(p.name)}</b><em class="${(p.score) < 0 ? "neg" : ""}">${num(p.score)}</em>${!p.on ? `<i class="tag">offline</i>` : lk && (!s.only || s.out.includes(p.id)) ? `<i class="tag">out</i>` : n >= 0 && s.phase !== "open" ? `<i class="tag inl">${["Next", "2nd", "3rd"][n] || n + 1 + "th"} in line</i>` : ""}</div>`; };
     const N = s.players.length, cols = N <= 8 ? Math.max(N, 4) : Math.ceil(N / 2);
     let w = "";
-    if (s.set.teams) w = `<div class="teams" style="--n:${s.teams.length}">${s.teams.map((t, i) => { const m = s.players.filter((p) => p.team === i); return `<div class="team" style="--team:${TEAMC[i]}"><h2>${esc(t.name)}<b>${num(G.tscore(i))}</b></h2><div class="grid" style="--c:${Math.max(2, Math.min(4, m.length))}">${m.map(card).join("")}</div></div>`; }).join("")}</div>`;
+    if (s.set.teams) w = `<div class="teams" style="--n:${s.teams.length}">${s.teams.map((t, i) => { const m = s.players.filter((p) => p.team === i); return `<div class="team" style="--team:${TEAMC[i]}"><h2>${s.set.board && s.b ? `<img class="pcs" src="${spriteURL(PIECES[i])}" alt="">` : ""}<span>${esc(t.name)}</span>${s.set.board && s.b ? `<small>Space ${s.b.pos[i]}</small>` : ""}<b>${num(G.tscore(i))}</b></h2><div class="grid" style="--c:${Math.max(2, Math.min(4, m.length))}">${m.map(card).join("")}</div></div>`; }).join("")}</div>`;
     else if (N) w = `<div class="grid" style="--c:${cols}">${s.players.map(card).join("")}</div>`;
     else w = lob && s.hosted ? `<p class="empty">Waiting for the first contestant</p>` : "";
-    put($("#wall"), w); Yt.sync(s); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
+    put($("#wall"), w); Yt.sync(s); syncBoard(G); const mp = $("#mpic"); if (mp && mp._id !== q.id) { mp._id = q.id; Bank.pic(q.id).then((u) => { if (img(u)) mp.src = u; }).catch(() => {}); } document.body.classList.toggle("onboard", !!$(".bd")); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
     put($("#over"), (G.overlay ? `<div class="ov"><div>${qr(linkTo(`h=${s.code}.${s.key}`))}<h2>Host remote</h2><p>Scan this only if you're the host.</p><button class="btn" data-a="host">Hide</button></div></div>` : "") + (Sfx.ac && Sfx.ac.state !== "running" ? `<button class="snd btn" data-a="snd">Tap for sound</button>` : ""));
   };
   const fileWarn = () => location.protocol === "file:" ? `<p class="warn">Phones can't open this copy. Put it online first, then start the game there.</p>` : "";
@@ -376,7 +378,7 @@ function startPlayer(code) {
     const p = me(); if (!p) return;
     if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><div id="pa"><button id="bz" type="button"><span id="bl"></span></button><div id="pf" hidden></div></div><div id="bx"></div><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
     const [k, label, sub] = mode() || ["wait", "Wait", ""], kind = phoneKind(V), fk = kind + V.rid;
-    $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if (kind === "type" || !V.mine.text) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
+    $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if ($("#ti") && (kind === "type" || !V.mine.text)) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
     put($("#bx"), phoneExtra(V, p));
     put($("#ph"), `<button class="meb" data-a="edit" aria-label="Edit your player">${ava(p.av)}<span><b>${esc(p.name)}</b>${V.set.teams ? `<i style="color:${TEAMC[p.team]}">${esc(V.teams[p.team].name)}</i>` : V.phase === "lobby" ? "<i>Tap to change</i>" : ""}</span></button><span class="sc"><b>${num(scoreOf(V, p))}</b><i>${V.set.teams ? "team points" : "points"}</i></span>`);
     $("#bz").className = k; put($("#bl"), label); $("#bl").classList.toggle("sm", !/data-clock/.test(label) && label.length > 4); put($("#bs"), status ? "Lost the TV. Reconnecting" : kind === "bz" ? sub : ""); $("#bs").classList.toggle("warn", !!status);
@@ -387,6 +389,7 @@ function startPlayer(code) {
   function press() {
     if (!V) return; const p = me(), b = $("#bz"); b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 110);
     if (V.phase === "lobby") { navigator.vibrate?.(30); return L.send({ t: "poke" }); }
+    if (V.phase === "board") { L.send({ t: "broll" }); navigator.vibrate?.(60); return; }
     if (V.phase === "seat") { if (V.seat.pid === p.id && V.seat.step === "find") { L.send({ t: "buzz", rid: V.rid, at: L.now() }); navigator.vibrate?.(60); } return; }
     if (Date.now() < frozen) return;
     if (V.phase === "ready" && p.lock) return;
@@ -395,7 +398,7 @@ function startPlayer(code) {
     if (L.send({ t: "buzz", rid: V.rid, at: L.now() })) { pressed = V.rid; navigator.vibrate?.(60); render(); }
   }
   setInterval(() => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }, 100);
-  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
+  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "pk4") { navigator.vibrate?.(40); return void L.send({ t: "pick", rid: V.rid, i, at: L.now() }); } if (a === "gift") return void L.send({ t: "bgift", i }); if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
   if (code && name && load("jb-in", "") === code) connect(); else joinForm();
   addEventListener("pagehide", () => V && save("jb-in", code));
 }
@@ -441,15 +444,16 @@ function startHost(code, key) {
     const lp = mk.pts ?? V.set.pts, ls = mk.secs ?? V.set.secs, on = V.players.filter((p) => p.on).length;
     return `${V.phase === "lobby" ? `<p class="hs">${on ? `${on} ${on === 1 ? "player is" : "players are"} in` : "The player code is on the TV"}</p>` : V.phase === "reveal" ? Q : ""}
       <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-a="mode" data-k="${k}" class="${V.mode === k ? "on" : ""}">${v[0]}</button>`).join("")}</div>
+      ${hostBoardBar(V)}
       ${V.mode !== "quiz" ? hostModePanel(V, { step, tog, draft, pk }) : `${nextQ ? `<button class="btn go xl" data-a="play" data-id="${nextQ.id}" data-key=" ">Next question${kb("Space")}</button><p class="fine">${TYPES[nextQ.type]}, ${nextQ.pts} points: ${esc(nextQ.prompt)}</p>` : `<p class="hs">${bank.length ? "You've used every question" : "No questions loaded"}</p>`}
       <div class="box"><h2>Make one up</h2><input id="lq" maxlength="300" placeholder="Text for the TV (optional)" value="${esc(draft.lq || "")}" aria-label="Text for the TV"><div class="row two"><div><span class="lab">Points</span>${step("lp", lp, 50)}</div><div><span class="lab">Seconds</span>${step("ls", ls, 5)}</div></div><div class="row"><button class="btn" data-a="stage">Show it first</button><button class="btn gold" data-a="now">Open buzzers now</button></div></div>`}
-      <div class="row">${V.phase !== "lobby" ? `<button class="btn" data-a="lobby">Show join screen</button>` : ""}${V.phase !== "final" ? `<button class="btn" data-a="final">Show winner</button>` : ""}</div>${V.undo ? `<button class="btn" data-a="undo">Undo last score change</button>` : ""}
+      ${V.mode === "partner" ? "" : hostBoardSettings(V, { tog })}<div class="row">${V.phase !== "lobby" ? `<button class="btn" data-a="lobby">Show join screen</button>` : ""}${V.phase !== "final" ? `<button class="btn" data-a="final">Show winner</button>` : ""}</div>${V.undo ? `<button class="btn" data-a="undo">Undo last score change</button>` : ""}
       <button class="btn ${confirm === "reset" ? "red" : ""}" data-a="reset">${confirm === "reset" ? "Tap again to erase all scores" : "New game"}</button>`;
   }
   const tog = (k, l, s) => `<button class="tog ${V.set[k] ? "on" : ""}" data-a="set" data-k="${k}" aria-pressed="${V.set[k]}"><span>${l}${s ? `<small>${s}</small>` : ""}</span><i></i></button>`;
   const pen = () => V.set.half ? Math.round(val / 2) : val;
   function qTab() {
-    const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["movies", "Movies"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
     if (lk !== "quiz") return top + hostLists(lk, lists, { draft });
     return top + `<div class="row"><button class="btn gold" data-a="newq">Add a question</button><button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
   }
@@ -483,6 +487,7 @@ function startHost(code, key) {
   addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || qf || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; const b = [...document.querySelectorAll("[data-key]")].find((x) => x.dataset.key === e.key.toLowerCase() && !x.disabled); if (b) { e.preventDefault(); b.click(); } });
   const ask = (k) => { if (confirm === k) { confirm = ""; return true; } confirm = k; setTimeout(() => { if (confirm === k) { confirm = ""; render(); } }, 3000); render(); return false; };
   app.addEventListener("input", (e) => { if (e.target.id && !e.target.closest("#qform")) draft[e.target.id] = e.target.value; });
+  app.addEventListener("change", async (e) => { if (!e.target.classList.contains("mpin") || !e.target.files[0]) return; try { doit("mpic", { id: e.target.dataset.id, img: await shrink(e.target.files[0]) }); } catch (x) { toast("That file didn't open as a picture."); } });
   app.addEventListener("change", (e) => { const m = /^tn(\d)$/.exec(e.target.id); if (m) { doit("tname", { i: +m[1], v: e.target.value }); delete draft[e.target.id]; } });
   bindForm(app, redraw, (q) => { const { isNew, pic, ...r } = q; if (r.type !== "picture") r.img = ""; doit("addq", { q: r, keepPic: !!pic && !r.img && r.type === "picture" }); });
   app.addEventListener("click", async (e) => {
@@ -493,15 +498,16 @@ function startHost(code, key) {
     else if (a === "lk") { lk = k; ["l1", "l2", "l3"].forEach((x) => delete draft[x]); }
     else if (a === "opt") doit("set", { k, v: k === "level" ? +b.dataset.v : b.dataset.v });
     else if (a === "mode" || a === "reroll") doit(a, { k });
-    else if (["word", "song", "seat", "give", "ldel"].includes(a)) { doit(a, { id }); if (a !== "ldel") tab = "game"; }
+    else if (["word", "song", "movie", "seat", "give", "ldel"].includes(a)) { doit(a, { id }); if (a !== "ldel") tab = "game"; }
     else if (a === "ask") { if (id && !V.pairs.length) { toast("Pair people up first, in the Game tab."); doit("mode", { k: "partner" }); } else doit("ask", { id }); tab = "game"; }
     else if (a === "askown") { const q = val1("pq").trim(); if (!q) return; doit("ask", { q }); draft.pq = ""; }
-    else if (a === "swap" || a === "unpair") doit(a, { i });
+    else if (a === "swap" || a === "unpair" || a === "bgift" || a === "bturn") doit(a, { i });
+    else if (a === "bmove") doit(a, { i, v }); else if (a === "blen") doit(a, { v }); else if (a === "bdare") doit(a, { ok: v === 1 }); else if (a === "bnew") { if (ask("bnew")) doit(a); else toast("Tap again to start a new board."); } else if (a === "mpdel") doit("mpic", { id, img: null });
     else if (a === "pk") { if (pk && pk !== id) { doit("pair", { a: pk, b: id }); pk = null; } else pk = pk === id ? null : id; }
     else if (a === "syes" || a === "sno" || a === "sskip") doit("sres", { r: { syes: "yes", sno: "no", sskip: "skip" }[a] });
     else if (a === "pyes" || a === "pno") doit("pres", { ok: a === "pyes" });
     else if (a === "gok") doit("gok", { n: +b.dataset.n });
-    else if (a === "ladd") { const x = { words: { w: val1("l1"), eg: val1("l2"), pts: val1("l3") }, songs: { url: val1("l1"), title: val1("l2"), by: val1("l3") }, partner: { q: val1("l1"), s: val1("l2") } }[k]; doit("ladd", { k, x }); ["l1", "l2", "l3"].forEach((y) => delete draft[y]); }
+    else if (a === "ladd") { const x = { words: { w: val1("l1"), eg: val1("l2"), pts: val1("l3") }, songs: { url: val1("l1"), title: val1("l2"), by: val1("l3") }, movies: { q: val1("l1"), title: val1("l2"), url: val1("l3") }, partner: { q: val1("l1"), s: val1("l2") } }[k]; doit("ladd", { k, x }); ["l1", "l2", "l3"].forEach((y) => delete draft[y]); }
     else if (a === "play") { doit("play", { id }); tab = "game"; }
     else if (a === "yes" || a === "no" || a === "nopen") doit("judge", { r: a, v: a === "no" ? pen() : val });
     else if (a === "stage" || a === "now") { doit("live", { prompt: draft.lq, pts: mk.pts ?? V.set.pts, secs: mk.secs ?? V.set.secs, now: a === "now" }); draft.lq = ""; }
