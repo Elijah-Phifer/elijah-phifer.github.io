@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Jukebox song check</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;background:#fff6e9;color:#2b1214}button{font:inherit;min-height:48px;padding:0 20px}#yt{width:320px;height:180px;display:block;margin:16px 0}</style></head>
+<body><h1>Jukebox song check</h1><p>Tries every song in songs.js for a few seconds, muted. Add ?v=ID,ID to test other videos.</p><button id="go">Check the songs</button><div id="yt"></div><p id="st" role="status"></p><ul id="out"></ul>
+<script src="songs.js"></script>
+<script>
+"use strict";
+const $ = (i) => document.getElementById(i), extra = (new URLSearchParams(location.search).get("v") || "").split(",").filter((v) => /^[\w-]{11}$/.test(v)).map((v) => [v, v, "test"]);
+const list = [...extra, ...SONGS], bad = [], unsure = []; let p, i = -1, t;
+const item = (s, why) => { const li = document.createElement("li"); li.textContent = `${s[1]}, ${s[2]}: ${why}`; $("out").append(li); };
+function next() { clearTimeout(t); if (++i >= list.length) { $("st").textContent = `Done. ${list.length - bad.length - unsure.length} played, ${bad.length} blocked, ${unsure.length} didn't start in time.`; return; } $("st").textContent = `Checking ${i + 1} of ${list.length}`; const at = i; p.loadVideoById(list[i][0]); t = setTimeout(() => { if (at === i) { unsure.push(i); next(); } }, 6000); }
+$("go").onclick = () => { $("go").disabled = true; window.onYouTubeIframeAPIReady = () => { p = new YT.Player("yt", { playerVars: { playsinline: 1, origin: location.origin }, events: {
+  onReady: () => { p.mute(); next(); },
+  onStateChange: (e) => { if (e.data === 1 && p.getVideoData().video_id === list[i]?.[0]) setTimeout(next, 300); },
+  onError: (e) => { if (bad.includes(i)) return; bad.push(i); item(list[i], `blocked (code ${e.data})`); setTimeout(next, 500); } } }); };
+  const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s); };
+</script></body></html>
