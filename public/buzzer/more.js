@@ -5,14 +5,35 @@ const FLT = {
   songs: { era: [[1, "Before 1960"], [2, "60s and 70s"], [3, "80s and 90s"], [4, "2000 and newer"]], kind: [["p", "Pop and rock"], ["s", "Soul, R&B and rap"], ["c", "Old-school classics"], ["h", "Carols and instrumentals"], ["f", "Funny and kid songs"], ["y", "Country"]] },
   movies: { era: [[1, "Before 1980"], [2, "80s and 90s"], [3, "2000s"], [4, "2010 and newer"]], kind: [["f", "Family"], ["c", "Comedy"], ["r", "Romance and drama"], ["m", "Musical"], ["a", "Action"], ["t", "Cartoon"]] }
 };
+const FBK = { songs: "Otis, Stevie, Luther, Whitney, The Jackson 5 and more", movies: "The Wiz, This Christmas, Friday After Next and more" };
 const FWHO = [["", "Everyone"], ["k", "Mostly kids"], ["a", "Mostly adults"]], FLV = [[1, "Easy"], [2, "Medium"], [3, "Hard"]];
 const setTag = (x, t) => { const [e, w, k, l] = t.split(" "); Object.assign(x, { era: +e, who: w, kind: k, lv: +l }); return x; };
-const fits = (x, f) => !x.era || !f || ((!f.who || x.who === (f.who === "k" ? "b" : "a")) && (!f.era.length || f.era.includes(x.era)) && (!f.kind.length || f.kind.some((k) => x.kind.includes(k))) && (!f.lv.length || f.lv.includes(x.lv)));
-const noFlt = () => ({ who: "", era: [], kind: [], lv: [] });
+const fits = (x, f) => !x.era || !f || ((!f.bk || x.bk) && (!f.who || x.who === (f.who === "k" ? "b" : "a")) && (!f.era.length || f.era.includes(x.era)) && (!f.kind.length || f.kind.some((k) => x.kind.includes(k))) && (!f.lv.length || f.lv.includes(x.lv)));
+const noFlt = () => ({ who: "", bk: false, era: [], kind: [], lv: [] });
 
 // ---- songs already in packs.js, in the same order
 `3 b p 1|3 b p 1|1 b p 1|1 b c 1|1 a c 2|2 b s 1|1 b c 2|3 a h 3|1 a c 3|2 b f 1|2 a s 2|2 b p 1|1 b f 1|2 a s 2|2 b s 2|2 b c 1|2 b c 1|1 a c 1|2 a c 1|2 b f 1|2 b h 2|2 b sf 1|2 b fy 1|1 a c 1|1 b p 1|1 b f 2|2 a s 2|1 a c 2|4 b h 1|1 a c 2|4 a c 2|4 b c 1|1 a c 2|2 b c 1|1 a c 1|1 b h 2|2 a h 2|1 b h 2|3 b h 2|4 a h 2|2 b h 1|2 b hf 1|4 b p 2|4 b p 2|4 b p 2|2 a p 2|3 a p 2|3 a h 3|3 a s 3|3 a p 3`.split("|").forEach((t, i) => setTag(SONGS[i], t));
-SONGS.push(...`gset79KMmt0|Snowman|Sia||4 b p 2
+SONGS.push(...`a-XUHL6yKTM|Merry Christmas Baby|Otis Redding||2 a s 1
+tT7y9xySAU0|White Christmas|Otis Redding|im dreaming of a white christmas|2 b s 1
+7oYq_J3w1Ac|Give Love on Christmas Day|The Temptations||3 a s 2
+gmUW2pVAopc|Santa Claus Is Coming to Town|The Jackson 5|santas coming to town|2 b s 1
+BijKMQGUNiw|Someday at Christmas|The Jackson 5||2 b s 2
+sYv7SxfTE7w|Rudolph the Red-Nosed Reindeer|The Jackson 5|rudolph|2 b s 1
+itdNoGtPQ3I|Please Come Home for Christmas|Charles Brown|bells will be ringing|2 a s 2
+YcuvlIgSj0Y|Rudolph the Red-Nosed Reindeer|The Temptations|rudolph|2 b s 1
+vFc7STuQF0U|Silent Night|The Temptations||3 b s 1
+gCbFpprZYKE|Let It Snow|Boyz II Men||3 a s 2
+-OBKkmXgXJU|What Do the Lonely Do at Christmas?|The Emotions|what do the lonely do|2 a s 3
+S65k5xdB1ew|The Christmas Song|Luther Vandross|chestnuts roasting on an open fire;merry christmas to you;chestnuts|3 a s 1
+9licLoRO7NI|All I Want for Christmas Is My Two Front Teeth|Nat King Cole|my two front teeth;two front teeth|1 b cf 2
+9xUFnGWWtoQ|Christmas Rappin'|Kurtis Blow|christmas rapping;christmas rap|2 a s 3
+EaAdg_l38Cc|The Spirit of Christmas|Ray Charles|spirit of christmas|3 a s 3
+usgpJ29Uwwc|Have Yourself a Merry Little Christmas|Whitney Houston|merry little christmas|4 b s 1
+t-7ZM9lYyao|What Christmas Means to Me|CeeLo Green||4 a s 2
+WKkaOaoSUyU|What Christmas Means to Me|Fantasia||4 a s 2
+Jn2Lpmo3vq8|What Are You Doing New Year's Eve?|Nancy Wilson|new years eve|2 a sc 3
+Z1VJ0RXc4xo|If Every Day Could Be Like Christmas|Patti LaBelle|if everyday could be like christmas|3 a s 3
+gset79KMmt0|Snowman|Sia||4 b p 2
 PPcpd-YBlGw|Santa, Can't You Hear Me|Kelly Clarkson & Ariana Grande||4 b p 3
 z1rYmzQ8C9Q|Christmas Lights|Coldplay||4 a p 3
 PhKVSZsRxQM|This Christmas|Donny Hathaway|hang all the mistletoe|2 b s 1
@@ -65,7 +86,10 @@ Dkq3LD-4pmM|A Holly Jolly Christmas|Michael Bublé|have a holly jolly christmas|
 
 // ---- movies already in movies.js, in the same order
 `2 b fc 1|4 a c 2|4 a rf 3|2 a c 1|4 a r 2|2 a rm 2|3 b fc 1|3 a r 3|2 a c 2|3 a mr 3|2 b fc 2|4 a mr 3|3 b fc 1|4 a cr 3|2 b fc 1|3 a c 2|3 b ft 1|3 a rc 2|2 a a 1|2 b tm 1|4 b fc 2|4 b fm 2|4 a cr 2|4 a rm 3|1 a r 2|3 a cr 2|1 a m 2|4 b fc 2|4 b ac 2|2 b fc 1`.split("|").forEach((t, i) => setTag(MOVIES[i], t));
-MOVIES.push(...`A worried boy with a big round head directs the school play and picks the saddest little tree on the whole lot.|A Charlie Brown Christmas|Frosty the Snowman;Klaus;The Polar Express|charlie brown;peanuts|1 b ft 1
+MOVIES.push(...`An orphan boy gets separated from the jazz musician who wants to be his daddy, so he writes to Santa to put the family back together. Cicely Tyson and Sammy Davis Jr. are in it.|The Kid Who Loved Christmas|The Preacher's Wife;Black Nativity;Holiday Rush||2 b r 3
+A writer brings his American fiancee home to London to meet his big Caribbean family, and forgets to mention that his ex is a pop star they still love.|Boxing Day|The Holiday;Love Actually;This Christmas||4 a rc 3
+Ving Rhames plays a big-hearted drag performer who takes in a struggling mama and her little girl and becomes the family they need.|Holiday Heart|The Preacher's Wife;Last Holiday;Black Nativity||3 a r 3
+A worried boy with a big round head directs the school play and picks the saddest little tree on the whole lot.|A Charlie Brown Christmas|Frosty the Snowman;Klaus;The Polar Express|charlie brown;peanuts|1 b ft 1
 A young buck gets left out of all the games because his nose lights up, so he runs off with an elf who would rather be a dentist.|Rudolph the Red-Nosed Reindeer|Frosty the Snowman;Arthur Christmas;Elf|rudolph|1 b ftm 1
 Somebody put a magician's old hat on a pile of snow, and now it's up walking, talking and wishing folks a happy birthday.|Frosty the Snowman|Rudolph the Red-Nosed Reindeer;A Charlie Brown Christmas;The Polar Express|frosty|1 b ftm 1
 Michael Caine is a mean old boss and takes this role completely seriously, even though his whole staff is made of felt.|The Muppet Christmas Carol|Scrooged;A Charlie Brown Christmas;Klaus|muppets;muppet christmas carol;the muppets christmas carol|2 b fm 2
@@ -83,6 +107,10 @@ Half of London falls in love at the same time, and one man says it with giant cu
 Two women fed up with men swap houses for Christmas. One gets a mansion in Los Angeles and one gets a tiny English cottage.|The Holiday|Love Actually;Four Christmases;Last Holiday|holiday|3 a rc 2
 Their flight got canceled, so this couple has to visit all of their divorced parents in one day. Nobody brought enough patience.|Four Christmases|The Holiday;Almost Christmas;Christmas Vacation|4 christmases|3 a c 2
 The Grinch's neighbors are at it again in this cartoon, and this time Benedict Cumberbatch is the one doing the complaining.|The Grinch (2018)|Klaus;Arthur Christmas;Frosty the Snowman|the grinch;grinch;how the grinch stole christmas|4 b ft 1`.split("\n").map((l) => { const [q, title, wrong, alt, t] = l.split("|"); return setTag({ id: "mx" + slug(title), q, title, wrong: wrong.split(";"), alt: alt ? alt.split(";") : [], yt: "", at: 0, meme: null }, t); }));
+
+// ---- Black Christmas favorites: a filter of its own, on top of the others
+SONGS.forEach((x) => { x.bk = /Mariah|Stevie|Jackson 5|Otis|Temptations|Luther|Whitney|Donny|Mahalia|Nat King|Eartha|Darlene|Ronettes|Crystals|Run-DMC|Mathis|Drifters|Charles Brown|Boyz|Emotions|Kurtis|Ray Charles|CeeLo|Fantasia|Nancy Wilson|LaBelle/.test(x.by); });
+MOVIES.forEach((x) => { x.bk = ["A Madea Christmas", "Holiday Rush", "The Best Man Holiday", "The Preacher's Wife", "The Perfect Holiday", "Trading Places", "A Diva's Christmas Carol", "Black Nativity", "Merry Liddle Christmas", "Friday After Next", "This Christmas", "Candy Cane Lane", "Jingle Jangle", "Almost Christmas", "Meet Me Next Christmas", "Last Holiday", "The Wiz", "Dashing Through the Snow", "The Kid Who Loved Christmas", "Boxing Day", "Holiday Heart"].includes(x.title); });
 
 // ---- song association
 WORDS.push(...Object.entries({
