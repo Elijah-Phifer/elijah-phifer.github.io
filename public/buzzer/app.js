@@ -260,7 +260,7 @@ class Game {
   persist() { const { q, ...r } = this.S; save("jb-game", { ...r, q: q && { ...q, img: "" }, savedAt: Date.now() }); }
 }
 
-Object.assign(Game.prototype, ModeEngine, BoardEngine);
+Object.assign(Game.prototype, ModeEngine, BoardEngine, ShowEngine);
 
 // ---------- TV screens ----------
 const scoreOf = (V, p) => V.set.teams ? V.teams[p.team].score : p.score;
@@ -304,14 +304,14 @@ function startTV(old) {
     }
     if (put($("#stage"), h)) { pic = $("#pic"); if (pic) { const u = img(q?.img); if (u !== picURL || !pic._i) { picURL = u; const i = new Image(); i.onload = () => { if (pic) pic._i = i; }; i.src = u; pic._l = 0; } } }
     // contestants
-    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal", "typing", "seat", "write", "review", "pick", "board"].includes(s.phase) && G.locked(p), hot = p.id === s.cur && s.phase !== "decide" || (s.phase === "seat" && s.g?.pid === p.id);
+    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal", "typing", "seat", "write", "review", "pick", "board", "feud", "wheel"].includes(s.phase) && G.locked(p), hot = p.id === s.cur && s.phase !== "decide" || (s.phase === "seat" && s.g?.pid === p.id) || (s.phase === "feud" && G.fWho() === p.id) || (s.phase === "wheel" && s.g.step !== "won" && G.wP()?.id === p.id);
       return `<div class="p ${hot ? "cur" : ""} ${p.on ? "" : "off"} ${lk ? "lk" : ""}" data-p="${p.id}" ${s.set.teams ? `style="--team:${TEAMC[p.team]}"` : ""}>${ava(p.av)}<b class="${p.name.length > 9 ? "ln" : ""}">${esc(p.name)}</b><em class="${(p.score) < 0 ? "neg" : ""}">${num(p.score)}</em>${!p.on ? `<i class="tag">offline</i>` : lk && (!s.only || s.out.includes(p.id)) ? `<i class="tag">out</i>` : n >= 0 && s.phase !== "open" ? `<i class="tag inl">${["Next", "2nd", "3rd"][n] || n + 1 + "th"} in line</i>` : ""}</div>`; };
     const N = s.players.length, cols = N <= 8 ? Math.max(N, 4) : Math.ceil(N / 2);
     let w = "";
     if (s.set.teams) w = `<div class="teams" style="--n:${s.teams.length}">${s.teams.map((t, i) => { const m = s.players.filter((p) => p.team === i); return `<div class="team" style="--team:${TEAMC[i]}"><h2>${s.set.board && s.b ? `<img class="pcs" src="${spriteURL(PIECES[i])}" alt="">` : ""}<span>${esc(t.name)}</span>${s.set.board && s.b ? `<small>Space ${s.b.pos[i]}</small>` : ""}<b>${num(G.tscore(i))}</b></h2><div class="grid" style="--c:${Math.max(2, Math.min(4, m.length))}">${m.map(card).join("")}</div></div>`; }).join("")}</div>`;
     else if (N) w = `<div class="grid" style="--c:${cols}">${s.players.map(card).join("")}</div>`;
     else w = lob && s.hosted ? `<p class="empty">Waiting for the first contestant</p>` : "";
-    put($("#wall"), w); Yt.sync(s); syncBoard(G); const mp = $("#mpic"); if (mp && mp._id !== q.id) { mp._id = q.id; Bank.pic(q.id).then((u) => { if (img(u)) mp.src = u; }).catch(() => {}); } document.body.classList.toggle("onboard", !!$(".bd")); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
+    put($("#wall"), w); Yt.sync(s); syncBoard(G); syncShow(G); const mp = $("#mpic"); if (mp && mp._id !== q.id) { mp._id = q.id; Bank.pic(q.id).then((u) => { if (img(u)) mp.src = u; }).catch(() => {}); } document.body.classList.toggle("onboard", !!$(".bd")); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
     put($("#over"), (G.overlay ? `<div class="ov"><div>${qr(linkTo(`h=${s.code}.${s.key}`))}<h2>Host remote</h2><p>Scan this only if you're the host.</p><button class="btn" data-a="host">Hide</button></div></div>` : "") + (Sfx.ac && Sfx.ac.state !== "running" ? `<button class="snd btn" data-a="snd">Tap for sound</button>` : ""));
   };
   const fileWarn = () => location.protocol === "file:" ? `<p class="warn">Phones can't open this copy. Put it online first, then start the game there.</p>` : "";
@@ -382,17 +382,18 @@ function startPlayer(code) {
     const p = me(); if (!p) return;
     if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><div id="pa"><button id="bz" type="button"><span id="bl"></span></button><div id="pf" hidden></div></div><div id="bx"></div><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
     const [k, label, sub] = mode() || ["wait", "Wait", ""], kind = phoneKind(V), fk = kind + V.rid;
-    $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if ($("#ti") && (kind === "type" || !V.mine.text)) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
+    $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if ($("#ti") && (kind === "type" || kind === "wsol" || !V.mine?.text)) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
     put($("#bx"), phoneExtra(V, p));
     put($("#ph"), `<button class="meb" data-a="edit" aria-label="Edit your player">${ava(p.av)}<span><b>${esc(p.name)}</b>${V.set.teams ? `<i style="color:${TEAMC[p.team]}">${esc(V.teams[p.team].name)}</i>` : V.phase === "lobby" ? "<i>Tap to change</i>" : ""}</span></button><span class="sc"><b>${num(scoreOf(V, p))}</b><i>${V.set.teams ? "team points" : "points"}</i></span>`);
     $("#bz").className = k; put($("#bl"), label); $("#bl").classList.toggle("sm", !/data-clock/.test(label) && label.length > 4); put($("#bs"), status ? "Lost the TV. Reconnecting" : kind === "bz" ? sub : ""); $("#bs").classList.toggle("warn", !!status);
     const taken = V.players.filter((x) => x !== p).map((x) => x.av);
     const el = document.activeElement?.id === "pn"; if (!el || !edit) put($("#pe"), edit ? `<div class="sheet"><div class="card"><label for="pn">Name</label><input id="pn" maxlength="14" value="${esc(p.name)}"><p class="lab">Character</p><div class="avs">${AVS.map((_, i) => `<button data-a="av" data-i="${i}" class="${i === p.av ? "on" : ""}" ${taken.includes(i) ? "disabled" : ""} aria-label="${AVS[i]}">${ava(i)}</button>`).join("")}</div>${V.set.teams ? `<p class="lab">Team${V.phase === "lobby" ? "" : " (ask the host to move you)"}</p><div class="row">${V.teams.map((t, i) => `<button class="btn ${i === p.team ? "on" : ""}" style="--team:${TEAMC[i]}" data-a="tm" data-i="${i}" ${V.phase === "lobby" ? "" : "disabled"}>${esc(t.name)}</button>`).join("")}</div>` : ""}<button class="btn red" data-a="done">Done</button></div></div>` : "");
   }
-  app.addEventListener("submit", (e) => { if (e.target.id !== "tf") return; e.preventDefault(); const i = $("#ti"), t = i.value.trim(); if (!t || !V) return; if (L.send({ t: V.phase === "typing" ? "guess" : "write", rid: V.rid, text: t })) { navigator.vibrate?.(30); if (V.phase === "typing") { i.value = ""; i.focus(); } else i.blur(); } });
+  app.addEventListener("submit", (e) => { if (e.target.id !== "tf") return; e.preventDefault(); const i = $("#ti"), t = i.value.trim(); if (!t || !V) return; if (L.send({ t: V.wh ? "wtry" : V.phase === "typing" ? "guess" : "write", rid: V.rid, text: t })) { navigator.vibrate?.(30); if (V.phase === "typing") { i.value = ""; i.focus(); } else i.blur(); } });
   function press() {
     if (!V) return; const p = me(), b = $("#bz"); b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 110);
     if (V.phase === "lobby") { navigator.vibrate?.(30); return L.send({ t: "poke" }); }
+    if (V.phase === "feud" || V.phase === "wheel") { if (V.fd ? V.fd.step === "face" && V.fd.reps.includes(p.id) : V.wh?.step === "toss" && !V.wh.out.includes(p.id)) { L.send({ t: "buzz", rid: V.rid, at: L.now() }); navigator.vibrate?.(60); } return; }
     if (V.phase === "board") { L.send({ t: "broll" }); navigator.vibrate?.(60); return; }
     if (V.phase === "seat") { if (V.seat.pid === p.id && V.seat.step === "find") { L.send({ t: "buzz", rid: V.rid, at: L.now() }); navigator.vibrate?.(60); } return; }
     if (Date.now() < frozen) return;
@@ -402,7 +403,7 @@ function startPlayer(code) {
     if (L.send({ t: "buzz", rid: V.rid, at: L.now() })) { pressed = V.rid; navigator.vibrate?.(60); render(); }
   }
   setInterval(() => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }, 100);
-  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "pk4") { navigator.vibrate?.(40); return void L.send({ t: "pick", rid: V.rid, i, at: L.now() }); } if (a === "gift") return void L.send({ t: "bgift", i }); if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
+  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "fch") return void L.send({ t: "fch", play: i === 1 }); if (a === "wspin") { navigator.vibrate?.(60); return void L.send({ t: "wspin" }); } if (a === "wask") return void L.send({ t: "wask", k: b.dataset.k }); if (a === "wl") return void L.send({ t: "wl", c: b.dataset.c }); if (a === "pk4") { navigator.vibrate?.(40); return void L.send({ t: "pick", rid: V.rid, i, at: L.now() }); } if (a === "gift") return void L.send({ t: "bgift", i }); if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
   if (code && name && load("jb-in", "") === code) connect(); else joinForm();
   addEventListener("pagehide", () => V && save("jb-in", code));
 }
@@ -456,7 +457,7 @@ function startHost(code, key) {
   const tog = (k, l, s) => `<button class="tog ${V.set[k] ? "on" : ""}" data-a="set" data-k="${k}" aria-pressed="${V.set[k]}"><span>${l}${s ? `<small>${s}</small>` : ""}</span><i></i></button>`;
   const pen = () => V.set.half ? Math.round(val / 2) : val;
   function qTab() {
-    const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["movies", "Movies"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["movies", "Movies"], ["feud", "Face-Off"], ["puzzles", "Wheel"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
     if (lk !== "quiz") return top + hostLists(lk, lists, { draft });
     return top + `<div class="row"><button class="btn gold" data-a="newq">Add a question</button><button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
   }
@@ -485,7 +486,7 @@ function startHost(code, key) {
     tickClock();
   }
   const redraw = () => { render.f = true; render(); render.f = false; };
-  const tickClock = () => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }; setInterval(() => { tickClock(); const c = $("[data-hclock]"), e = V?.seat?.end || V?.part?.end; if (c && e) { const t = Math.max(0, Math.ceil((e - L.now()) / 1000)) + " seconds"; if (c.textContent !== t) c.textContent = t; } }, 100);
+  const tickClock = () => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }; setInterval(() => { tickClock(); const c = $("[data-hclock]"), e = V?.seat?.end || V?.part?.end || V?.fd?.end || V?.wh?.end; if (c && e) { const t = Math.max(0, Math.ceil((e - L.now()) / 1000)) + " seconds"; if (c.textContent !== t) c.textContent = t; } }, 100);
   addEventListener("resize", () => V && render());
   addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || qf || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; const b = [...document.querySelectorAll("[data-key]")].find((x) => x.dataset.key === e.key.toLowerCase() && !x.disabled); if (b) { e.preventDefault(); b.click(); } });
   const ask = (k) => { if (confirm === k) { confirm = ""; return true; } confirm = k; setTimeout(() => { if (confirm === k) { confirm = ""; render(); } }, 3000); render(); return false; };
@@ -499,18 +500,19 @@ function startHost(code, key) {
     const val1 = (x) => document.getElementById(x)?.value || "";
     if (a === "tab") { tab = k; scrollTo(0, 0); }
     else if (a === "lk") { lk = k; ["l1", "l2", "l3"].forEach((x) => delete draft[x]); }
-    else if (a === "opt") doit("set", { k, v: k === "level" ? +b.dataset.v : b.dataset.v });
+    else if (a === "opt") doit("set", { k, v: ["level", "feudMult"].includes(k) ? +b.dataset.v : b.dataset.v });
     else if (a === "mode" || a === "reroll") doit(a, { k });
-    else if (["word", "song", "movie", "seat", "give", "ldel"].includes(a)) { doit(a, { id }); if (a !== "ldel") tab = "game"; }
+    else if (["word", "song", "movie", "feud", "wheel", "seat", "give", "ldel"].includes(a)) { doit(a, { id }); if (a !== "ldel") tab = "game"; }
     else if (a === "ask") { if (id && !V.pairs.length) { toast("Pair people up first, in the Game tab."); doit("mode", { k: "partner" }); } else doit("ask", { id }); tab = "game"; }
     else if (a === "askown") { const q = val1("pq").trim(); if (!q) return; doit("ask", { q }); draft.pq = ""; }
-    else if (a === "swap" || a === "unpair" || a === "bgift" || a === "bturn") doit(a, { i });
+    else if (a === "swap" || a === "unpair" || a === "bgift" || a === "bturn" || a === "fa" || a === "fbz") doit(a, { i });
+    else if (a === "fch") doit(a, { play: i === 1 }); else if (a === "wj") doit(a, { ok: i === 1 }); else if (a === "wl") doit(a, { c: b.dataset.c }); else if (a === "wask") doit(a, { k });
     else if (a === "bmove") doit(a, { i, v }); else if (a === "blen") doit(a, { v }); else if (a === "bdare") doit(a, { ok: v === 1 }); else if (a === "bnew") { if (ask("bnew")) doit(a); else toast("Tap again to start a new board."); } else if (a === "mpdel") doit("mpic", { id, img: null });
     else if (a === "pk") { if (pk && pk !== id) { doit("pair", { a: pk, b: id }); pk = null; } else pk = pk === id ? null : id; }
     else if (a === "syes" || a === "sno" || a === "sskip") doit("sres", { r: { syes: "yes", sno: "no", sskip: "skip" }[a] });
     else if (a === "pyes" || a === "pno") doit("pres", { ok: a === "pyes" });
     else if (a === "gok") doit("gok", { n: +b.dataset.n });
-    else if (a === "ladd") { const x = { words: { w: val1("l1"), eg: val1("l2"), pts: val1("l3") }, songs: { url: val1("l1"), title: val1("l2"), by: val1("l3") }, movies: { q: val1("l1"), title: val1("l2"), url: val1("l3") }, partner: { q: val1("l1"), s: val1("l2") } }[k]; doit("ladd", { k, x }); ["l1", "l2", "l3"].forEach((y) => delete draft[y]); }
+    else if (a === "ladd") { const x = { words: { w: val1("l1"), eg: val1("l2"), pts: val1("l3") }, songs: { url: val1("l1"), title: val1("l2"), by: val1("l3") }, movies: { q: val1("l1"), title: val1("l2"), url: val1("l3") }, feud: { q: val1("l1"), a: val1("l2") }, puzzles: { t: val1("l1"), cat: val1("l2") }, partner: { q: val1("l1"), s: val1("l2") } }[k]; doit("ladd", { k, x }); ["l1", "l2", "l3"].forEach((y) => delete draft[y]); }
     else if (a === "play") { doit("play", { id }); tab = "game"; }
     else if (a === "yes" || a === "no" || a === "nopen") doit("judge", { r: a, v: a === "no" ? pen() : val });
     else if (a === "stage" || a === "now") { doit("live", { prompt: draft.lq, pts: mk.pts ?? V.set.pts, secs: mk.secs ?? V.set.secs, now: a === "now" }); draft.lq = ""; }
