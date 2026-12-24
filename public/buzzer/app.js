@@ -320,7 +320,9 @@ function startTV(old) {
       const t = document.createElement("canvas"); t.width = lv; t.height = Math.max(1, Math.round(lv * H / W)); const y = t.getContext("2d"); y.imageSmoothingQuality = "high"; y.drawImage(i, 0, 0, t.width, t.height); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W, H);
     }
   };
-  const act = (a) => { Sfx.wake(); if (a === "win") { const w = open(linkTo(`h=${G.S.code}.${G.S.key}`), "jbhost", "popup,width=1120,height=860"); if (!w) { G.overlay = true; } else w.focus(); } if (a === "host") { G.overlay = !G.overlay; } if (a === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => G.changed(), 80); };
+  const act = (a) => { Sfx.wake(); if (a === "win") { // on one screen, sit beside the game instead of on top of it
+      const two = screen.isExtended, W = two ? 1120 : Math.min(520, screen.availWidth / 2), H = two ? 860 : screen.availHeight, pop = () => { const w = open(linkTo(`h=${G.S.code}.${G.S.key}`), "jbhost", `popup,width=${W},height=${H}` + (two ? "" : `,left=${(screen.availLeft || 0) + screen.availWidth - W},top=${screen.availTop || 0}`)); if (!w) { G.overlay = true; G.changed(); } else w.focus(); };
+      if (Yt.warmed || !Yt.w_) pop(); else Promise.race([Yt.w_, new Promise((r) => setTimeout(r, 2500))]).then(pop); } if (a === "host") { G.overlay = !G.overlay; } if (a === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => G.changed(), 80); };
   app.onclick = (e) => { const b = e.target.closest("[data-a]"); act(b?.dataset.a); };
   document.onkeydown = (e) => { if (e.key === "h") act("host"); if (e.key === "f") act("full"); if (e.key === "c") act("win"); };
   G.start();

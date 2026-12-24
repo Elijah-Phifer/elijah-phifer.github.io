@@ -115,24 +115,37 @@ const ModeEngine = {
 // ---------- the hidden YouTube player on the TV ----------
 const Yt = {
   st: "off", tok: 0,
-  init(G) { this.G = G; this.box = document.createElement("div"); this.box.id = "ytbox"; this.box.innerHTML = '<div id="ytp"></div>'; app.append(this.box); addEventListener("resize", () => this.place()); },
+  init(G) { this.G = G; this.box = document.createElement("div"); this.box.id = "ytbox"; this.box.innerHTML = '<div id="ytp"></div>'; app.append(this.box); addEventListener("resize", () => this.place());
+    // Browsers won't start a player in a covered window unless it has already run once in view, so run it once right away.
+    document.addEventListener("visibilitychange", () => { if (document.hidden) return; this.warm(); const c = G.S.clip; if (c?.st === "hid" && G.S.q?.type === "song") { c.st = "load"; G.changed(); this.prime(G.S.q); } });
+    this.warm().then(() => { const S = G.S; if (S.q?.type === "song" && S.clip?.st === "load" && this.primed !== S.q.id && !this.busy && S.phase !== "reveal") this.prime(S.q); }); },
+  warm() {
+    if (this.warmed || document.hidden) return Promise.resolve(); return this.w_ ||= (async () => {
+      try { const p = await this.load(); if (!this.busy) { p.mute(); p.loadVideoById({ videoId: SONGS[1].yt }); const t0 = Date.now(); while (!this.busy && Date.now() - t0 < 9000 && !(p.getPlayerState() === 1 && p.getCurrentTime() > .2)) await new Promise((r) => setTimeout(r, 100)); if (!this.busy) { this.warmed = p.getCurrentTime() > .2; p.pauseVideo(); } } } catch (e) {}
+      this.w_ = null; })();
+  },
   load() {
     return this.p_ ||= new Promise((ok, no) => {
       const make = () => { this.p = new YT.Player("ytp", { width: "100%", height: "100%", playerVars: { playsinline: 1, controls: 1, rel: 0, disablekb: 1 }, events: { onReady: () => ok(this.p), onError: (e) => { this.err = e.data; } } }); };
       if (window.YT?.Player) return make(); window.onYouTubeIframeAPIReady = make; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { this.p_ = null; no(new Error("blocked")); }; document.head.append(s); setTimeout(() => no(new Error("slow")), 15000);
-    });
+    }).catch((e) => { if (!this.p) this.p_ = null; throw e; });
   },
   mark(st) { const S = this.G.S; if (S.clip && S.clip.st !== st) { S.clip.st = st; this.G.changed(); } },
   // Load muted and run until the song itself is moving, so any ad or buffering happens silently.
   async prime(q, elsewhere) {
     const t = ++this.tok; this.primed = null; const live = () => t === this.tok && this.G.S.q?.id === q.id, nap = (n) => new Promise((r) => setTimeout(r, n));
     try {
-      const p = await this.load(); if (!live()) return; this.err = 0; p.mute(); p.loadVideoById({ videoId: q.yt }); const t0 = Date.now(); let dur = 0;
-      while (live() && Date.now() - t0 < 60000) { await nap(120); if (this.err) throw new Error("yt" + this.err); if (p.getVideoData?.().video_id === q.yt && p.getPlayerState() === 1 && p.getCurrentTime() > .15) { dur = p.getDuration(); break; } }
+      this.busy = true; const p = await this.load(); if (!live()) return; let dur = 0, quiet = navigator.userActivation ? navigator.userActivation.hasBeenActive : false;
+      // volume 0 keeps loading in a covered window, muted works before anyone has clicked: try one, then the other
+      for (let go = 0; go < 4 && !dur && live(); go++, quiet = !quiet) {
+        this.err = 0; if (quiet) { p.unMute(); p.setVolume(0); } else p.mute(); p.loadVideoById({ videoId: q.yt }); const t0 = Date.now();
+        while (live() && Date.now() - t0 < (go ? 14000 : 7000)) { await nap(100); if (this.err) throw new Error("yt" + this.err); if (p.getVideoData?.().video_id === q.yt && p.getPlayerState() === 1 && p.getCurrentTime() > .15) { dur = p.getDuration(); break; } }
+        if (!dur && document.hidden && go && live()) { p.stopVideo(); return this.mark("hid"); }
+      }
       if (!live()) return; if (!dur) throw new Error("slow");
       const at = Math.floor(dur * (elsewhere ? .22 + Math.random() * .55 : .42 + Math.random() * .12)); this.at = at; p.seekTo(at, true); const t1 = Date.now(); while (live() && Date.now() - t1 < 10000 && !(p.getPlayerState() === 1 && p.getCurrentTime() > at + .1 && p.getCurrentTime() < at + 5)) await nap(80);
-      if (!live()) return; p.pauseVideo(); p.seekTo(at, true); this.primed = q.id; this.mark("ok");
-    } catch (e) { if (live()) this.mark("err"); }
+      if (!live()) return; p.pauseVideo(); p.seekTo(at, true); this.primed = q.id; this.warmed = true; this.mark("ok");
+    } catch (e) { if (live()) this.mark("err"); } finally { if (t === this.tok) this.busy = false; }
   },
   play(len) {
     const p = this.p, q = this.G.S.q; if (!p || this.primed !== q?.id) { if (q) this.prime(q).then(() => this.primed === q.id && this.play(len)); return; }
@@ -144,7 +157,7 @@ const Yt = {
     const show = S.q?.type === "song" && S.phase === "reveal" && this.primed === S.q.id;
     if (show && !this.shown) { this.shown = true; clearInterval(this.iv); this.on = false; document.body.classList.remove("playing"); this.p.unMute(); this.p.setVolume(80); this.p.seekTo(this.at, true); this.p.playVideo(); }
     if (!show && this.shown) { this.shown = false; if (S.q?.type !== "song" || S.phase !== "ready") try { this.p.pauseVideo(); } catch (e) {} }
-    if (S.q?.type !== "song" && this.on) this.stop(); if (S.q?.type === "song" && this.on && ["called", "answering"].includes(S.phase)) this.stop(); if (S.q?.type !== "song") { this.tok++; this.primed = null; }
+    if (S.q?.type !== "song" && this.on) this.stop(); if (S.q?.type === "song" && this.on && ["called", "answering"].includes(S.phase)) this.stop(); if (S.q?.type !== "song" && (this.primed || this.busy)) { this.tok++; this.primed = null; this.busy = false; try { this.p?.pauseVideo(); } catch (e) {} }
     this.box.classList.toggle("show", show); this.place();
   },
   place() { const s = $("#ytslot"); if (!s || !this.shown) return; const r = s.getBoundingClientRect(), b = app.getBoundingClientRect(); Object.assign(this.box.style, { left: r.left - b.left + "px", top: r.top - b.top + "px", width: r.width + "px", height: r.height + "px" }); }
@@ -242,7 +255,7 @@ function hostModeLive(V, H) { // during a round; null means the normal buzzer co
     if (z.step === "done") return `${body}<p class="hs">Set finished: ${num(z.log.reduce((a, x) => a + x.d, 0))} points</p><button class="btn go xl" data-a="sstop" data-key=" ">Next person${kb("Space")}</button>`;
     return `${body}<div class="hq"><p class="kind">${z.w ? LEVELS[levelOf(z.pts)] : "Get ready"}${z.step === "sing" ? `<b>Worth ${z.worth}</b>` : ""}</p><p class="hp">${esc(z.w) || "The first word is coming"}</p>${z.eg ? `<p class="fine">One that works: ${esc(z.eg)}</p>` : ""}</div>${z.step === "find" ? `<p class="hs">Waiting for the buzz: <span data-hclock></span></p>` : z.step === "sing" ? `<p class="hs">${z.up ? "Time's up. Did they start in time?" : `Start singing in <span data-hclock></span>`}</p>` : ""}<button class="btn go xl" data-a="syes" data-key="y" ${z.step === "sing" ? "" : "disabled"}>They got it${kb("Y")}</button><button class="btn red xl" data-a="sno" data-key="n" ${z.step === "sing" || z.step === "find" ? "" : "disabled"}>Missed it ${signed(-V.set.missPts)}${kb("N")}</button><div class="row"><button class="btn" data-a="sskip" ${z.step === "sing" || z.step === "find" ? "" : "disabled"}>Skip word</button>${stop("Stop this set")}</div>`; }
   const c = V.clip, q = V.q, song = c && `<div class="hq"><p class="kind">Christmas song<b>${q.pts} points</b></p><p class="ha">${esc(q.answer)}</p></div>`, more = c && `<div class="row"><button class="btn" data-a="clip" data-key="c">Play the clip again${kb("C")}</button><button class="btn" data-a="longer" data-key="m">Play ${V.set.more} more seconds${kb("M")}</button></div><p class="fine">Clip is ${c.len} seconds. ${c.votes.length} of ${c.need} votes for more.</p>`;
-  if (c && V.phase === "ready") return `${song}${c.st === "err" ? `<p class="warn">This video won't play here. Pick another song.</p>` : `<button class="btn go xl" data-a="clip" data-key=" " ${c.st === "ok" ? "" : "disabled"}>${c.st === "ok" ? "Play the clip" + kb("Space") : "Loading the song"}</button>`}<div class="row"><button class="btn" data-a="spot" ${c.st === "ok" ? "" : "disabled"}>Use a different part</button><button class="btn" data-a="cancel">Pick another song</button></div>`;
+  if (c && V.phase === "ready") return `${song}${c.st === "err" ? `<p class="warn">This video won't play here. Pick another song.</p>` : c.st === "hid" ? `<p class="warn">Your browser paused the game window because it's covered. Bring it to the front for a moment and the song will load by itself.</p>` : `<button class="btn go xl" data-a="clip" data-key=" " ${c.st === "ok" ? "" : "disabled"}>${c.st === "ok" ? "Play the clip" + kb("Space") : "Loading the song"}</button>`}<div class="row"><button class="btn" data-a="spot" ${c.st === "ok" ? "" : "disabled"}>Use a different part</button><button class="btn" data-a="cancel">Pick another song</button></div>`;
   if (c && V.phase === "open") return `${song}<p class="hs">Waiting for a buzz</p>${more}<button class="btn" data-a="end" data-key="e">Nobody knows, show the song${kb("E")}</button>`;
   if (V.phase === "typing") return `${song}${more}<div class="box"><h2>Guesses</h2>${V.typ.log.slice().reverse().map((e) => `<div class="stk gs"><span><b>${nm(e.pid)}</b> ${esc(e.text)}</span>${e.ok ? "<i>Right</i>" : `<button class="mini" data-a="gok" data-n="${e.n}">Accept</button>`}</div>`).join("") || `<p class="fine">None yet. Close answers are accepted by themselves. Tap Accept if the game is too strict.</p>`}</div><button class="btn" data-a="end" data-key="e">Nobody knows, show the song${kb("E")}</button>`;
   const g = V.part; if (g && V.phase === "write") return `<div class="hq"><p class="kind">Partners are writing<b data-hclock></b></p><p class="hp">${esc(g.q)}</p></div><div class="box">${g.pairs.map((r) => `<div class="stk"><span>${nm(r.g)} ${r.gin ? "is in" : "is guessing"}</span><span>${nm(r.a)} ${r.ain ? "is in" : "is answering"}</span></div>`).join("")}</div><button class="btn gold xl" data-a="close" data-key=" ">Stop writing and reveal${kb("Space")}</button>${stop("Cancel this question")}`;
