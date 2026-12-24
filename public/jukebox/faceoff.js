@@ -72,13 +72,14 @@ const FaceOff = {
     const f = V.face, tv = $(".tv"), n = { a: "Song one is playing", b: "Song two is playing", vote: "Last call for votes", show: "", champ: "" }; tv.classList.toggle("face", !!f); $(".duel").hidden = $(".bracket").hidden = !f; if (!f) return;
     $("h1").textContent = f.label;
     put($(".duel"), duel(f) + `<p class="say">${esc(f.ph === "champ" ? "The party's favorite Christmas song" : f.tie || n[f.ph])}${f.ph === "show" || f.ph === "champ" ? "" : ` <b>${f.votes} of ${f.of} votes in</b> <span class="secs"></span>`}</p>`);
-    put($(".bracket"), f.rounds.map((r) => `<h2>${ROUND[r.length]}${r.length > 1 ? "s" : ""}</h2><ul class="stack">${r.map((q) => `<li class="strip one${q.on ? " on" : ""}"><div>${[["a", q.ca], ["b", q.cb]].map(([k, c]) => `<b class="${q.w && q.w !== q[k].v ? "lost" : ""}">${esc(q[k].t)}${c == null ? "" : ` (${c})`}</b>`).join("")}</div></li>`).join("")}</ul>`).join(""));
+    const later = []; for (let k = f.rounds.at(-1).length / 2; k >= 1; k /= 2) later.push(k);
+    put($(".bracket"), f.rounds.map((r) => `<div><h2>${ROUND[r.length]}${r.length > 1 ? "s" : ""}</h2><ul class="stack">${r.map((q) => `<li class="strip one${q.on ? " on" : ""}"><div>${[["a", q.ca], ["b", q.cb]].map(([k, c]) => `<b class="${q.w && q.w !== q[k].v ? "lost" : ""}">${esc(q[k].t)}${c == null ? "" : ` (${c})`}</b>`).join("")}</div></li>`).join("")}</ul></div>`).join("") + later.map((k) => `<div><h2>${ROUND[k]}${k > 1 ? "s" : ""}</h2><ul class="stack">${Array.from({ length: k }, (_, i) => `<li class="strip one tbd"><div>${[1, 2].map((x) => `<b>${ROUND[k * 2]} ${i * 2 + x} winner</b>`).join("")}</div></li>`).join("")}</ul></div>`).join(""));
     clock(f.left);
   },
 };
 function duel(f) {
-  if (f.ph === "champ") { const s = f.w === f.b.v ? f.b : f.a; return `<div class="champ">${CROWN}<div><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div>${CROWN}</div>`; }
-  const c = (s, k, n) => `<div class="side1${f.w ? (f.w === s.v ? " won" : " out") : f.ph === k ? " live" : ""}"><b>${esc(s.t)}</b><span>${esc(s.a)}</span>${f.w ? `<strong>${n}</strong>` : ""}</div>`;
+  if (f.ph === "champ") { const s = f.w === f.b.v ? f.b : f.a; return `<div class="champ">${CROWN}${thumb(s.v)}<div><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div>${CROWN}</div>`; }
+  const c = (s, k, n) => `<div class="side1${f.w ? (f.w === s.v ? " won" : " out") : f.ph === k ? " live" : ""}">${thumb(s.v)}<b>${esc(s.t)}</b><span>${esc(s.a)}</span>${f.w ? `<strong>${n}</strong>` : ""}</div>`;
   return `<div class="pair">${c(f.a, "a", f.ca)}<em>or</em>${c(f.b, "b", f.cb)}</div>`;
 }
 const CROWN = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l5 4 5-8 5 8 5-4-2 11H4zM4 19.500h16v2H4z"/></svg>';

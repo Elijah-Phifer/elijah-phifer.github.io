@@ -62,7 +62,9 @@ const LIGHTS = (() => { // a sagging string of bulbs across the top
   for (let i = 0; i < 12; i++) { d += `q50 34 100 0`; for (const [x, y] of [[20, 15], [50, 21], [80, 15]]) { const k = c[(i * 3 + (x - 20) / 30) % 4]; b += `<path d="M${i * 100 + x - 3} ${y - 1}h6v5h-6z" fill="#3c0509"/><ellipse cx="${i * 100 + x}" cy="${y + 11}" rx="5.500" ry="8" fill="${k}"/>`; } }
   return `<svg class="lights" viewBox="0 0 1200 44" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="${d}" fill="none" stroke="#3c0509" stroke-width="2.500"/>${b}</svg>`;
 })();
-const strip = (s, cls = "", extra = "", lead = "") => `<li class="strip ${cls}">${lead}<div><b>${esc(s.t)}</b><span>${esc(s.a)}</span>${s.by ? `<small>Queued by ${esc(s.by)}</small>` : ""}</div>${extra}</li>`;
+const thumb = (v) => (isId(v) ? `<img class="th" src="https://i.ytimg.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy">` : "");
+document.addEventListener("error", (e) => { if (e.target.matches?.("img.th")) e.target.remove(); }, true);
+const strip = (s, cls = "", extra = "", lead = "") => `<li class="strip ${cls}">${lead || (/\bbare\b/.test(cls) ? "" : thumb(s.v))}<div><b>${esc(s.t)}</b><span>${esc(s.a)}</span>${s.by ? `<small>Queued by ${esc(s.by)}</small>` : ""}</div>${extra}</li>`;
 const put = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };
 
 // ---------- playlists: the site's own (songs.js), or any public or unlisted YouTube playlist
@@ -165,20 +167,19 @@ class Jukebox {
     try { const l = await readPlaylist(link, say); this.useList(l); store.set("listlink", clip(link, 300)); return listSaid(l); } catch (e) { return e.message; } finally { this.reading = false; }
   }
   fill() { // keep a shuffled stretch of the party playlist ready
-    if (this.bag.length > 4) return;
+    if (this.bag.length > 12) return;
     const skip = new Set([...this.S.bad, ...this.bag, this.S.now?.v, ...this.S.queue.map((q) => q.v)]);
     const ok = this.pool().map((s) => s[0]).filter((v) => !skip.has(v)), fresh = ok.filter((v) => !this.S.played.includes(v));
-    this.bag.push(...shuffle(fresh), ...(fresh.length > 4 ? [] : shuffle(ok.filter((v) => !fresh.includes(v)))));
+    this.bag.push(...shuffle(fresh), ...(fresh.length + this.bag.length > 12 ? [] : shuffle(ok.filter((v) => !fresh.includes(v)))));
   }
   song(v) { return { v, ...(this.S.meta[v] || { t: "YouTube video", a: "" }) }; }
   tally(v) { let g = 0, b = 0; for (const d of Object.values(this.S.votes[v] || {})) d > 0 ? g++ : b++; return { g, b }; }
 
   start() {
-    $("#app").innerHTML = `<main class="tv">${LIGHTS}<div class="photo">${arch()}</div><h1></h1>
-      <section class="stage"><div class="screen"><div id="yt"></div><div class="kcall" hidden></div><p class="note" hidden></p></div><div class="playing"></div><div class="duel" hidden></div><div class="kbar" hidden></div></section>
-      <aside class="side"><div class="join"><div class="qr"></div><p><span id="joinsay"></span><strong>${esc(this.S.code)}</strong><span id="netline"></span></p></div>
-        <h2>Up next</h2><ol class="stack" id="next"></ol><div class="tops"></div><div class="bracket" hidden></div><div class="klist" hidden></div></aside><section class="recap" hidden></section>
-      <button id="hostbtn" class="quiet">Host controls</button></main>
+    $("#app").innerHTML = `<main class="tv">${LIGHTS}<div class="left"><div class="photo">${arch()}</div><div class="join"><div class="qr"></div><p><span id="joinsay"></span><strong>${esc(this.S.code)}</strong><span id="netline"></span></p></div></div>
+      <header class="top"><h1></h1><button id="hostbtn" class="quiet">Host controls</button></header>
+      <section class="stage"><div class="screen"><div id="yt"></div><div class="kcall" hidden></div><p class="note" hidden></p></div><div class="nowbar"><div class="playing"></div><div class="prog"><i></i></div></div><div class="duel" hidden></div><div class="kbar" hidden></div></section>
+      <aside class="side"><h2 id="nexth">Up next</h2><ol class="stack" id="next"></ol><div class="tops"></div><div class="bracket" hidden></div><div class="klist" hidden></div></aside><section class="recap" hidden></section></main>
       <dialog aria-labelledby="ht"><h2 id="ht">Host controls</h2><div class="cols"><div class="qr" id="hostqr"></div><div class="form">
         <p>Run the party from another tab on this computer, or from your phone. This screen stays up for everyone.</p>
         <a class="btn" id="tabbtn" target="_blank">Open controls in a new tab</a>
@@ -190,7 +191,8 @@ class Jukebox {
     const dlg = $("dialog"); this.dlg = dlg;
     $("#tabbtn").href = link + ".tab"; $("#hostbtn").onclick = () => dlg.showModal(); $("#done").onclick = () => dlg.close();
     if (!this.S.now) { this.S.now = this.next(); this.S.played.push(this.S.now.v); }
-    setInterval(() => { this.tickFace(); this.tickKara(); }, 300); $(".recap").onclick = (e) => { if (e.target.id === "again") { this.dead = true; store.set("tv", null); store.set("hosted", null); location.reload(); } }; this.listen(); this.loadPlayer(); this.changed();
+    setInterval(() => { this.tickFace(); this.tickKara(); }, 300); $(".recap").onclick = (e) => { if (e.target.id === "again") { this.dead = true; store.set("tv", null); store.set("hosted", null); location.reload(); } }; this.listen(); this.loadPlayer(); addEventListener("resize", () => this.fit());
+    setInterval(() => { let k = 0; try { k = this.p.getCurrentTime() / this.p.getDuration(); } catch (e) {} $(".prog i").style.width = (k > 0 && k <= 1 ? 100 * k : 0) + "%"; }, 1000); this.changed();
     setInterval(() => this.sweep(), 5000);
     const wake = () => document.visibilityState === "visible" && navigator.wakeLock?.request("screen").catch(() => {}); wake(); document.addEventListener("visibilitychange", wake);
     if (!store.get("hosted")) { store.set("hosted", 1); $("#hostbtn").click(); }
@@ -345,22 +347,26 @@ class Jukebox {
   // --- what everyone sees
   view() {
     const S = this.S, pub = (q) => ({ ...this.song(q.v), u: q.u, by: q.by }), rank = S.played.filter((v) => !S.bad.includes(v)).map((v) => ({ ...this.song(v), ...this.tally(v) }));
-    return { msg: S.msg, now: S.now && { ...pub(S.now), ...this.tally(S.now.v) }, queue: S.queue.map(pub), next: this.bag.slice(0, 4).map((v) => this.song(v)), list: S.list?.name || "", rank, face: this.faceView(), tops: this.topSongs().length, champ: S.champ ? this.song(S.champ) : null, mode: S.mode, kara: this.karaView(), playing: this.playing, vol: S.vol, search: !!store.get("ytkey") };
+    return { msg: S.msg, now: S.now && { ...pub(S.now), ...this.tally(S.now.v) }, queue: S.queue.map(pub), next: this.bag.slice(0, 10).map((v) => this.song(v)), list: S.list?.name || "", rank, face: this.faceView(), tops: this.topSongs().length, champ: S.champ ? this.song(S.champ) : null, mode: S.mode, kara: this.karaView(), playing: this.playing, vol: S.vol, search: !!store.get("ytkey") };
   }
   changed() { if (this.due) return; this.due = setTimeout(() => { this.due = 0; this.render(); }, 40); }
   render() {
     if (this.dead) return; const V = this.view(), S = this.S; store.set("tv", { code: S.code, key: S.key, msg: S.msg, queue: S.queue, now: S.now, votes: S.votes, meta: S.meta, played: S.played, bad: S.bad, vol: S.vol, n: S.n, pv: S.pv, list: S.list, lv: S.lv, F: S.F, champ: S.champ, mode: S.mode, K: S.K, at: Date.now() });
     for (const [c, g] of this.conns) { const mine = {}; for (const r of [...V.rank, V.now]) { const d = S.votes[r.v]?.[g.id]; if (d) mine[r.v] = d; } this.tell(c, { k: "state", V, mine, pick: S.F?.picks?.[g.id], sing: this.mySongs(g.id), host: g.host }); }
-    $("h1").textContent = V.msg; const n = V.now, tot = n.g + n.b;
-    put($(".playing"), `<ul class="stack">${strip(n)}</ul>`);
-    let me = $(".meter"); if (!me) { me = document.createElement("div"); me.className = "meter"; $(".stage").append(me); me.innerHTML = `<span>${UP}<em></em></span><i><u></u><s></s></i><span>${DOWN}<em></em></span>`; }
-    const [a, b] = me.querySelectorAll("em"); a.textContent = `Good ${n.g}`; b.textContent = `Bad ${n.b}`; a.style.fontStyle = b.style.fontStyle = "normal";
+    $("h1").textContent = V.msg; $("h1").classList.toggle("long", V.msg.length > 26); const n = V.now, tot = n.g + n.b;
+    put($(".playing"), `<small>Now playing</small><b>${esc(n.t)}</b><span>${esc(n.a)}</span>${n.by ? `<em>Queued by ${esc(n.by)}</em>` : ""}`);
+    let me = $(".meter"); if (!me) { me = document.createElement("div"); me.className = "meter"; $(".nowbar").append(me); me.innerHTML = `<div class="g">${UP}<em></em><span>Good</span></div><div class="b">${DOWN}<em></em><span>Bad</span></div><i><u></u><s></s></i>`; }
+    const [a, b] = me.querySelectorAll("em"); a.textContent = n.g; b.textContent = n.b;
     $("u", me).style.width = (tot ? (100 * n.g) / tot : 0) + "%"; $("s", me).style.width = (tot ? (100 * n.b) / tot : 0) + "%";
-    const best = ranked(V.rank, 1)[0], worst = ranked(V.rank, -1)[0], room = best || worst || V.champ ? 3 : 4, up = V.queue.slice(0, room);
-    put($("#next"), up.map((q) => strip(q, "one")).join("") + V.next.slice(0, Math.max(0, room - up.length)).map((s) => strip(s, "house one")).join("") + (V.queue.length > room ? `<li>and ${V.queue.length - room} more in line</li>` : ""));
+    const best = ranked(V.rank, 1)[0], worst = ranked(V.rank, -1)[0];
+    put($("#nexth"), "Up next" + (V.queue.length ? ` <span>${V.queue.length} request${V.queue.length > 1 ? "s" : ""}</span>` : ""));
+    put($("#next"), V.queue.slice(0, 12).map((q) => strip(q, "one")).join("") + V.next.map((s) => strip(s, "house one")).join(""));
     put($(".tops"), (V.champ ? `<h2>Face-off winner</h2><ul>${strip(V.champ, "one", "", CROWN)}</ul>` : "") + [[V.champ ? "" : "Best so far", V.champ ? null : best, UP], ["Worst so far", worst, DOWN]].filter((x) => x[1]).map(([h, s, ic]) => `<h2>${h}</h2><ul>${strip(s, "one", `<span class="n">${s.g - s.b > 0 ? "+" : ""}${s.g - s.b}</span>`, ic)}</ul>`).join(""));
     $("#netline").textContent = this.net !== "ok" ? "Connecting phones…" : this.voters().length ? `${this.voters().length} phone${this.voters().length > 1 ? "s" : ""} connected` : "";
-    this.drawFace(V); this.drawKara(V);
+    this.drawFace(V); this.drawKara(V); this.fit();
+  }
+  fit() { // show as many whole rows as the screen has room for
+    for (const box of [$("#next"), $(".klist ol")]) if (box) { for (const li of box.children) li.hidden = false; const end = box.getBoundingClientRect().top + box.clientHeight + 1; for (const li of box.children) li.hidden = li.getBoundingClientRect().bottom > end; }
   }
 }
 Object.defineProperties(Jukebox.prototype, Object.getOwnPropertyDescriptors(FaceOff)); Object.defineProperties(Jukebox.prototype, Object.getOwnPropertyDescriptors(Karaoke));
@@ -377,13 +383,13 @@ class Phone {
     this.id = store.get("me"); if (!this.id) store.set("me", this.id = rand(20, ALNUM)); if (local) this.id = "tab" + rand(20, ALNUM); this.songs = SONGS;
   }
   askName() {
-    $("#app").innerHTML = `<main class="start"><div>${arch()}</div><div><h1>Join the jukebox</h1><form><label for="nm">Your name</label><input id="nm" type="text" maxlength="24" autocomplete="given-name" enterkeyhint="go"><button>Join</button></form></div></main>`;
+    $("#app").innerHTML = `${LIGHTS}<main class="start join1"><div class="hero"><h1>Join the jukebox</h1><div class="photo">${arch()}</div></div><div class="card"><form><label for="nm">Your name</label><input id="nm" type="text" maxlength="24" autocomplete="given-name" enterkeyhint="go"><button>Join</button></form></div></main>`;
     $("img.arch").classList.add("hold"); setTimeout(() => $("img.arch")?.classList.remove("hold"), 4000); this.connect(); // fetch the party's picture while they type
     $("#nm").value = store.get("name") || "";
     $("form").onsubmit = (e) => { e.preventDefault(); this.name = clip($("#nm").value, 24); store.set("name", this.name); this.start(); };
   }
   start() {
-    $("#app").innerHTML = `<main class="ph${this.local ? " desk" : ""}"><header>${arch()}<h1>${esc(DEFAULT_MSG)}</h1></header><p class="wait" role="status">Connecting to the party…</p>
+    $("#app").innerHTML = `${this.local ? "" : LIGHTS}<main class="ph${this.local ? " desk" : ""}"><header>${arch()}<h1>${esc(DEFAULT_MSG)}</h1></header><p class="wait" role="status">Connecting to the party…</p>
       <section class="now" hidden><ul></ul><div class="vote"><button class="g" data-d="1">${UP}<span></span></button><button class="b" data-d="-1">${DOWN}<span></span></button></div></section>
       <section class="fo" hidden></section>
       <nav role="tablist" hidden>${[["add", "Add"], ["next", "Up next"], ["rank", "Ranking"], ["host", "Host"]].map(([k, t]) => `<button role="tab" data-tab="${k}">${t}</button>`).join("")}</nav>
@@ -415,7 +421,8 @@ class Phone {
   }
   click(e) {
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-    if (d.tab) { this.tab = d.tab; this.render(); }
+    if (d.q) { $("#q").value = d.q; this.res = this.link = null; this.rid++; if (this.V.search) this.find(); else this.pAdd(); }
+    else if (d.tab) { this.tab = d.tab; this.render(); }
     else if (d.d && this.V) { const v = d.v || this.V.now.v, x = +d.d; this.send({ k: "vote", v, d: this.mine[v] === x ? 0 : x }); }
     else if (d.mode) {
       if (d.mode === "over" && !this.sure) { this.sure = 1; b.textContent = "Tap again to end the party"; setTimeout(() => { this.sure = 0; if (b.isConnected) b.textContent = "End session"; }, 3500); return; }
@@ -468,14 +475,14 @@ class Phone {
   }
   find() { const q = clip($("#q").value, 80); if (q.length < 2) return toast("Type a song or artist first."); this.res = { busy: 1 }; const r = ++this.rid; if (!this.send({ k: "find", q, r })) this.res = null; this.pAdd(); setTimeout(() => { if (this.rid === r && this.res?.busy) { this.res = { err: "Search took too long. Try again, or paste a link." }; this.pAdd(); } }, 12000); }
   addBtn(v) { const V = this.V; if (V.mode === "kara") return `<button data-add="${esc(v)}">Sing it</button>`; return V.now?.v === v ? '<span class="n">Playing</span>' : V.queue.some((q) => q.v === v) ? '<span class="n">In line</span>' : `<button data-add="${esc(v)}">Queue</button>`; }
-  row(s) { return isId(s.v) ? strip({ t: s.t || "YouTube video", a: s.a }, "", this.addBtn(s.v), s.pic ? `<img src="https://i.ytimg.com/vi/${s.v}/mqdefault.jpg" alt="">` : "") : ""; }
+  row(s) { return isId(s.v) ? strip({ v: s.v, t: s.t || "YouTube video", a: s.a }, "", this.addBtn(s.v)) : ""; }
   pAdd() {
     if (!this.V) return; const raw = $("#q").value, q = raw.trim(), v = videoId(raw); let h = "", list = "";
     if (v) h = !this.link ? "<p>Looking up that video…</p>" : this.link.no ? "<p>YouTube doesn't let that video play outside its own site. Try another version of the song.</p>" : `<ul>${this.row({ ...this.link, pic: 1 })}</ul>`;
     else if (/[?&]list=/.test(raw)) h = "<p>That's a link to a whole playlist. Paste the link to one song.</p>";
     else if (this.V.mode === "kara") {
       const go = `<button id="go">Search karaoke for "${esc(clip(q, 40))}"</button>`, out = `<a class="btn quiet" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${esc(encodeURIComponent(q + (KARA.test(q) ? "" : " karaoke")))}">Find it on YouTube</a><p class="hint">On the video, tap Share, then Copy link. Come back and paste it in the box above.</p>`;
-      if (!q) h = '<p class="hint">Type any song and we\'ll find karaoke versions, or paste a YouTube link.</p>';
+      if (!q) h = `<p class="hint">Type any song and we'll find karaoke versions, or paste a YouTube link.</p><h2>Crowd pleasers</h2><div class="chips">${PICKS.map(([t, a]) => `<button data-q="${esc(t + " " + a)}"><b>${esc(t)}</b><span>${esc(a)}</span></button>`).join("")}</div>`;
       else if (!this.V.search) h = out;
       else h = this.res?.busy ? "<p>Searching YouTube…</p>" : this.res?.err ? `<p>${esc(this.res.err)}</p>${go}${out}` : this.res ? `<h2>Karaoke versions</h2><ul class="stack">${this.res.items.map((s) => this.row({ ...s, pic: 1 })).join("") || "<li>No karaoke versions found. Try the title and artist.</li>"}</ul>${out}` : go;
     }
@@ -494,12 +501,13 @@ class Phone {
     this.mode = mode; const ka = mode === "kara", over = mode === "over"; if (this.tab === "rank" && ka) this.tab = "add"; if (over && this.isHost) this.tab = "host";
     $("#q").value = ""; this.link = this.res = null; this.rid++; $("#sgw").hidden = !ka; $('label[for="q"]').textContent = ka ? "Karaoke song or YouTube link" : "Song, artist or YouTube link";
     $('[data-tab="add"]').textContent = ka ? "Sign up" : "Add"; $('[data-tab="next"]').textContent = ka ? "Singers" : "Up next"; $('[data-tab="rank"]').hidden = ka; $("nav").hidden = over;
+    for (const d of document.querySelectorAll(".dcol")) d.scrollTop = 0;
     for (const p of document.querySelectorAll("[data-pane]")) p.classList.toggle("off2", (over && !(this.isHost && p.dataset.pane === "host")) || (ka && p.dataset.pane === "rank"));
   }
   render() { still(() => this.draw()); }
   draw() {
     const V = this.V, n = V.now, m = this.mine; if ($("h1").textContent !== V.msg) $("h1").textContent = V.msg;
-    put($(".now ul"), strip(n));
+    put($(".now ul"), `<li class="strip np">${thumb(n.v)}<div><small>Now playing</small><b>${esc(n.t)}</b><span>${esc(n.a)}</span>${n.by ? `<small>Queued by ${esc(n.by)}</small>` : ""}</div></li>`);
     for (const [c, d, t, k] of [["g", 1, "Good", n.g], ["b", -1, "Bad", n.b]]) { const b = $(".vote ." + c); b.setAttribute("aria-pressed", m[n.v] === d); $("span", b).textContent = `${t} (${k})`; }
     $('[data-tab="host"]').hidden = !this.isHost;
     for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.dataset.tab === this.tab);
@@ -518,9 +526,9 @@ class Phone {
       const b = (c, u, l, i) => `<button class="mini" ${c}="${u}" aria-label="${esc(l)}">${i}</button>`, k = V.kara;
       return put($('[data-pane="next"]'), k.q.length ? `<h2>Singers</h2><ol class="stack">${k.q.map((q, i) => `<li class="strip${this.sing.includes(q.u) ? " mine" : ""}"><span class="n">${i + 1}</span><div><b>${esc(q.by)}</b><span>${esc(q.t)}</span></div>${this.isHost ? (i ? b('data-h="ktop" data-u', +q.u, `Move ${q.by} to the front`, ARROW) : "") + b('data-h="kremove" data-u', +q.u, `Remove ${q.by}`, CROSS) : this.sing.includes(q.u) ? b("data-drop", +q.u, "Take my song out", CROSS) : ""}</li>`).join("")}</ol>` : "<p>Nobody is in line yet.</p>");
     }
-    put($('[data-pane="next"]'), (V.queue.length ? `<h2>In line</h2><ol class="stack">${V.queue.map((q, i) => strip(q, "", this.isHost ? `${i ? `<button class="mini" data-h="top" data-u="${+q.u}" aria-label="Move ${esc(q.t)} to the front"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg></button>` : ""}<button class="mini" data-h="remove" data-u="${+q.u}" aria-label="Remove ${esc(q.t)}"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button>` : "")).join("")}</ol>` : "<p>No requests in line. Yours would play next.</p>") + `<h2>Then from the party playlist</h2><ol class="stack">${V.next.map((s) => strip(s, "house")).join("")}</ol>`);
+    put($('[data-pane="next"]'), (V.queue.length ? `<h2>In line</h2><ol class="stack">${V.queue.map((q, i) => strip(q, this.isHost && !this.local ? "bare" : "", this.isHost ? `${i ? `<button class="mini" data-h="top" data-u="${+q.u}" aria-label="Move ${esc(q.t)} to the front"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg></button>` : ""}<button class="mini" data-h="remove" data-u="${+q.u}" aria-label="Remove ${esc(q.t)}"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button>` : "")).join("")}</ol>` : "<p>No requests in line. Yours would play next.</p>") + `<h2>Then from the party playlist</h2><ol class="stack">${V.next.map((s) => strip(s, "house")).join("")}</ol>`);
     const vote = (s) => { const k = s.g - s.b; if (this.local) return `<span class="n">${k > 0 ? "+" : ""}${k}</span>`; return `<button class="mini" data-d="1" data-v="${s.v}" aria-pressed="${m[s.v] === 1}" aria-label="Good song: ${esc(s.t)}">${UP}</button><span class="n">${k > 0 ? "+" : ""}${k}</span><button class="mini b" data-d="-1" data-v="${s.v}" aria-pressed="${m[s.v] === -1}" aria-label="Bad song: ${esc(s.t)}">${DOWN}</button>`; };
-    const group = (h, l) => (l.length ? `<h2>${h}</h2><ol class="stack">${l.map((s) => strip(s, "", vote(s))).join("")}</ol>` : "");
+    const group = (h, l) => (l.length ? `<h2>${h}</h2><ol class="stack">${l.map((s) => strip(s, "bare", vote(s))).join("")}</ol>` : "");
     put($('[data-pane="rank"]'), (V.champ ? `<h2>Face-off winner</h2><ul>${strip(V.champ, "", "", CROWN)}</ul>` : "") + (this.local ? "" : group("You haven't voted on these", V.rank.filter((s) => !m[s.v] && s.v !== n.v).reverse())) + group("Best", ranked(V.rank, 1)) + group("Worst", ranked(V.rank, -1)) + group("Tied or no votes yet", V.rank.filter((s) => s.g === s.b && (this.local || m[s.v] || s.v === n.v)).reverse()));
   }
 }
@@ -529,7 +537,7 @@ class Phone {
 function home() {
   PIC = okPic(store.get("pic")) ? store.get("pic") : null;
   const saved = store.get("tv"), old = saved?.code && saved.key && saved.mode !== "over" && Date.now() - saved.at < 864e5 ? saved : null;
-  $("#app").innerHTML = `<main class="start"><div>${arch()}</div><div><h1></h1><form id="sf"><label for="m0" style="margin:0">Welcome message</label><input id="m0" type="text" maxlength="90" autocomplete="off">${picCtl()}<fieldset><legend>Starting playlist</legend><label class="opt"><input type="radio" name="pl" value="site"><span>The site's playlist<small>${SONGS.length} crooner, pop, R&amp;B, soul and gospel songs</small></span></label><label class="opt"><input type="radio" name="pl" value="own"><span>My own YouTube playlist<small>Any Public or Unlisted playlist, up to ${MAX_LIST} songs</small></span></label><input id="pl0" type="text" inputmode="url" autocomplete="off" placeholder="Paste the playlist link" aria-label="YouTube playlist link" hidden></fieldset><p id="plsay" class="wait" role="status" hidden></p><button id="startb">${old ? "Pick up where we left off" : "Start the jukebox on this screen"}</button>${old ? '<button type="button" id="new" class="quiet">Start a new party</button>' : ""}<p class="hint">Use the computer that's plugged into the TV or speakers. Guests join from their phones.</p></form><hr><form id="jf" style="margin-top:8px"><label for="code" style="margin:0">Joining a party?</label><div class="row"><input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Code on the TV"><button>Join</button></div></form></div></main>`;
+  $("#app").innerHTML = `${LIGHTS}<main class="start"><div class="hero"><h1></h1><div class="photo">${arch()}</div></div><div class="card"><form id="sf"><label for="m0">Welcome message</label><input id="m0" type="text" maxlength="90" autocomplete="off">${picCtl()}<fieldset><legend>Starting playlist</legend><label class="opt"><input type="radio" name="pl" value="site"><span>The site's playlist<small>${SONGS.length} crooner, pop, R&amp;B, soul and gospel songs</small></span></label><label class="opt"><input type="radio" name="pl" value="own"><span>My own YouTube playlist<small>Any Public or Unlisted playlist, up to ${MAX_LIST} songs</small></span></label><input id="pl0" type="text" inputmode="url" autocomplete="off" placeholder="Paste the playlist link" aria-label="YouTube playlist link" hidden></fieldset><p id="plsay" class="wait" role="status" hidden></p><button id="startb">${old ? "Pick up where we left off" : "Start the jukebox on this screen"}</button>${old ? '<button type="button" id="new" class="quiet">Start a new party</button>' : ""}<p class="hint">Use the computer that's plugged into the TV or speakers. Guests join from their phones.</p></form><form id="jf"><label for="code">Joining a party?</label><div class="row"><input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Code on the TV"><button>Join</button></div></form></div></main>`;
   let busy = false; const m = $("#m0"), h = $("h1"), show = () => (h.textContent = clip(m.value, 90) || DEFAULT_MSG); m.value = old?.msg || store.get("msg") || DEFAULT_MSG; m.oninput = show; show();
   const own = $('[name=pl][value=own]'), site = $('[name=pl][value=site]'), link = $("#pl0"), say = (t) => { const e = $("#plsay"); e.textContent = t || ""; e.hidden = !t; };
   link.value = old?.list ? "https://www.youtube.com/playlist?list=" + old.list.id : store.get("listlink") || ""; (old?.list ? own : site).checked = true;

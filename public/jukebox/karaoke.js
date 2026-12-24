@@ -1,12 +1,13 @@
 // Karaoke night, and the end-of-party recap. Mixed into Jukebox (the TV), plus the phones' karaoke panels.
 // Loaded before app.js. S.K = { ph, cur, q, round, last, done, auto }. ph is wait (music between singers), call, or sing.
 "use strict";
+const PICKS = [["Sweet Caroline", "Neil Diamond"], ["My Girl", "The Temptations"], ["Before He Cheats", "Carrie Underwood"], ["I Wanna Dance with Somebody", "Whitney Houston"], ["Bohemian Rhapsody", "Queen"], ["Santa Baby", "Eartha Kitt"], ["Don't Stop Believin'", "Journey"], ["Friends in Low Places", "Garth Brooks"], ["All I Want for Christmas Is You", "Mariah Carey"], ["Respect", "Aretha Franklin"], ["Livin' on a Prayer", "Bon Jovi"], ["Last Christmas", "Wham!"], ["Dancing Queen", "ABBA"], ["Tennessee Whiskey", "Chris Stapleton"], ["Let It Go", "Idina Menzel"], ["This Christmas", "Donny Hathaway"]];
 const MAX_SING = 3; // songs one phone can have waiting
 const AUTO = [[0, "When I press start"], [5, "5 seconds after the call"], [10, "10 seconds after the call"], [20, "20 seconds after the call"], [30, "30 seconds after the call"]];
 const newK = (auto = 10) => ({ ph: "wait", cur: null, q: [], round: 0, last: {}, done: [], auto });
 const KARA = /karaoke|sing[ -]?along|instrumental|backing track|minus one/i;
 // "Let It Go - Frozen (Karaoke Version)" becomes "Let It Go - Frozen"
-const kTitle = (s) => clip(s, 200).replace(/\s*[([][^)\]]*\b(karaoke|instrumental|lyrics?|sing[ -]?along|backing)\b[^)\]]*[)\]]/gi, "").replace(/\s*[|•]\s*[^|•]*karaoke[^|•]*/gi, "").replace(/\b(karaoke( version| video)?|with lyrics)\b/gi, "").replace(/^[\s\-–—:|•]+|[\s\-–—:|•]+$/g, "").replace(/\s{2,}/g, " ").slice(0, 110) || clip(s, 110);
+const kTitle = (s) => clip(s, 200).replace(/\s*[([][^)\]]*\b(karaoke|instrumental|lyrics?|sing[ -]?along|backing|official|video|audio)\b[^)\]]*[)\]]/gi, "").replace(/\s*[|•]\s*[^|•]*karaoke[^|•]*/gi, "").replace(/\b(karaoke( version| video)?|with lyrics)\b/gi, "").replace(/^[\s\-–—:|•]+|[\s\-–—:|•]+$/g, "").replace(/\s{2,}/g, " ").slice(0, 110) || clip(s, 110);
 
 // ---------- applause, made from a few hundred separate claps so there is no sound file to load
 const Crowd = {
@@ -103,8 +104,8 @@ const Karaoke = {
     $("h1").textContent = k.ph === "wait" ? "Karaoke time!" : k.cur.by;
     put($(".kbar"), k.ph === "sing" ? `<div class="kc">${MIC}${who(k.cur)}</div>${nx ? `<div class="kc dim"><em>Next</em>${who(nx)}</div>` : ""}` : k.ph === "call" ? "" : nx ? `<div class="kc up"><em>Up next</em>${who(nx)}</div>` : `<div class="kc up">${MIC}<div><b>Who's singing first?</b><span>Scan the code to sign up</span></div></div>`);
     if (k.ph === "call") put($(".kcall"), `<p>Give it up for</p><strong>${esc(k.cur.by)}</strong><p>singing ${esc(k.cur.t)}</p>${k.left ? '<p class="go">Starting in <span class="secs"></span></p>' : '<p class="go">Come on up!</p>'}`);
-    const list = k.ph === "wait" ? k.q.slice(1) : k.q, room = 6;
-    put($(".klist"), (list.length ? `<h2>${k.ph === "wait" ? "After that" : "Up next"}</h2><ol class="stack">${list.slice(0, room).map((q) => `<li class="strip one"><div><b>${esc(q.by)}</b><span>${esc(q.t)}</span></div></li>`).join("")}${list.length > room ? `<li>and ${list.length - room} more</li>` : ""}</ol>` : "") + (k.ph === "wait" ? `<p class="say2">Playing ${esc(V.now.t)} by ${esc(V.now.a)}</p>` : ""));
+    const list = k.ph === "wait" ? k.q.slice(1) : k.q;
+    put($(".klist"), (list.length ? `<h2>${k.ph === "wait" ? "After that" : "Up next"}</h2><ol class="stack">${list.slice(0, 14).map((q) => `<li class="strip one">${thumb(q.v)}<div><b>${esc(q.by)}</b><span>${esc(q.t)}</span></div></li>`).join("")}</ol>` : "") + (list.length > 4 ? "" : `<div class="empty">${MIC}<b>${nx ? "Room for more" : "The mic is open"}</b><p>Scan the code, pick any song and get in line.</p></div>`) + (k.ph === "wait" ? `<p class="say2">Playing ${esc(V.now.t)} by ${esc(V.now.a)}</p>` : ""));
     clock(k.left);
   },
 };
@@ -113,7 +114,7 @@ const MIC = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
 // the end of the night, on the TV and phones
 function recap(V) {
   const top = ranked(V.rank, 1), first = V.champ || top[0], rest = top.filter((s) => s.v !== first?.v).slice(0, 2), worst = ranked(V.rank, -1)[0], sung = V.kara?.sung || [], names = [...new Set(sung.map((s) => s.by))];
-  const card = (h, s, cls, ic) => `<li class="strip ${cls}">${ic}<div><small>${h}</small><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div></li>`;
+  const card = (h, s, cls, ic) => `<li class="strip ${cls}">${ic}${thumb(s.v)}<div><small>${h}</small><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div></li>`;
   return (first ? `<ul class="stack">${card(V.champ ? "Face-off winner" : "The party's favorite", first, "gold", CROWN)}${rest.map((s, i) => card(i ? "Third place" : "Runner-up", s, "", UP)).join("")}${worst ? card("Biggest flop", worst, "house", DOWN) : ""}</ul>` : "")
     + (names.length ? `<div class="sang">${MIC}<div><b>${sung.length} karaoke song${sung.length > 1 ? "s" : ""}</b><span>Take a bow, ${esc(names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0])}!</span></div></div>` : "")
     + (first || names.length ? "" : "<p>Thanks for coming!</p>");
