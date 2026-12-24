@@ -5,7 +5,6 @@ const SONGS = [
   ["wKhRnZZ0cJI", "The Christmas Song", "Nat King Cole"],
   ["AN_R4pR1hck", "It's the Most Wonderful Time of the Year", "Andy Williams"],
   ["v5ryZdpEHqM", "White Christmas", "Bing Crosby"],
-  ["mN7LW0Y00kE", "Let It Snow!", "Dean Martin"],
   ["sE3uRRFVsmc", "Let It Snow! Let It Snow! Let It Snow!", "Frank Sinatra"],
   ["Dkq3LD-4pmM", "Holly Jolly Christmas", "Michael Bublé"],
   ["Z0ajuTaHBtM", "Jingle Bell Rock", "Bobby Helms"],
