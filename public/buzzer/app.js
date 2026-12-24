@@ -508,7 +508,7 @@ function startHost(code, key) {
     else if (a === "swap" || a === "unpair" || a === "bgift" || a === "bturn" || a === "fa" || a === "fbz") doit(a, { i });
     else if (a === "fch") doit(a, { play: i === 1 }); else if (a === "wj") doit(a, { ok: i === 1 }); else if (a === "wl") doit(a, { c: b.dataset.c }); else if (a === "wask") doit(a, { k });
     else if (a === "bmove") doit(a, { i, v }); else if (a === "blen") doit(a, { v }); else if (a === "bdare") doit(a, { ok: v === 1 }); else if (a === "bnew") { if (ask("bnew")) doit(a); else toast("Tap again to start a new board."); } else if (a === "mpdel") doit("mpic", { id, img: null });
-    else if (a === "pk") { if (pk && pk !== id) { doit("pair", { a: pk, b: id }); pk = null; } else pk = pk === id ? null : id; }
+    else if (a === "pk") { if (pk && pk !== id) { doit("pair", { p1: pk, p2: id }); pk = null; } else pk = pk === id ? null : id; }
     else if (a === "syes" || a === "sno" || a === "sskip") doit("sres", { r: { syes: "yes", sno: "no", sskip: "skip" }[a] });
     else if (a === "pyes" || a === "pno") doit("pres", { ok: a === "pyes" });
     else if (a === "gok") doit("gok", { n: +b.dataset.n });

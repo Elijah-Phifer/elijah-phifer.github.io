@@ -102,7 +102,7 @@ const ModeEngine = {
       pkend: () => this.endPick(),
       spot: () => { if (S.q?.type === "song" && S.phase === "ready") { S.clip.st = "load"; this.yt?.prime(S.q, true); } },
       gok: () => { const e = S.phase === "typing" && g.log.find((x) => x.n === m.n), p = e && this.P(e.pid); if (p && !(g.teams && g.solved.includes(p.team))) { e.ok = true; e.near = false; this.solve(p); } },
-      pair: () => { if (this.P(m.a) && this.P(m.b) && m.a !== m.b) { S.pairs = S.pairs.filter((x) => !x.includes(m.a) && !x.includes(m.b)); S.pairs.push([m.a, m.b]); } },
+      pair: () => { if (this.P(m.p1) && this.P(m.p2) && m.p1 !== m.p2) { S.pairs = S.pairs.filter((x) => !x.includes(m.p1) && !x.includes(m.p2)); S.pairs.push([m.p1, m.p2]); } },
       unpair: () => S.pairs.splice(m.i, 1),
       shuffle: () => { const l = S.players.filter((p) => p.on && !S.pairs.some((x) => x.includes(p.id))).map((p) => p.id).sort(() => Math.random() - .5); while (l.length > 1) S.pairs.push([l.pop(), l.pop()]); },
       ask: () => { if (!free && !(S.phase === "review" && g.i >= g.pairs.length)) return; const pr = S.pairs.filter((x) => x.every((id) => this.P(id))); if (!pr.length) return; let q = m.q ? { q: String(m.q).trim().slice(0, 200), s: String(m.q).trim().slice(0, 200) } : this.take("partner", m.id); if (!q) return; S.flip = !S.flip; Object.assign(S, { mode: "partner", q: null, last: null, only: null, cur: null, queue: [], rid: S.rid + 1, phase: "write", g: { q: q.q, s: q.s || q.q, end: Date.now() + set.partSecs * 1000, i: 0, shown: false, pairs: pr.map(([x, y]) => S.flip ? { g: x, a: y, gt: "", at: "", r: null } : { g: y, a: x, gt: "", at: "", r: null }) } }); this.lastTick = null; this.fx("open"); if (set.read) this.say(q.q); },
