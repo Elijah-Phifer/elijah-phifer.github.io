@@ -3,7 +3,7 @@
 "use strict";
 const MODES = { quiz: ["Quiz and made-up rounds", "Your own questions, pictures and challenges, or anything you make up live"], assoc: ["Song association", "A word goes up. Buzz, then sing a song that has it in the title or lyrics"], song: ["Guess that Christmas song", "A second or two of a song plays. Vote for more if you need it"], movie: ["Guess that Christmas movie", "Read the clue and name the movie"], partner: ["Do you know your partner?", "One of you answers, the other guesses the answer"] };
 const LIVE = ["called", "answering", "open", "typing", "seat", "write", "review", "pick", "board"];
-const CFG = { assocStyle: "teams", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5, lite: false, movieStyle: "pick", moviePts: 200, movieSecs: 30, movieAns: 10, peek: true, trailer: true, board: false, boardLen: 30, boardBonus: 500 };
+const CFG = { assocStyle: "teams", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5, lite: false, fresh: false, movieStyle: "pick", moviePts: 200, movieSecs: 30, movieAns: 10, peek: true, trailer: true, board: false, boardLen: 30, boardBonus: 500 };
 const LIM = { secs: [3, 600], level: [0, 4], assocSecs: [3, 120], findSecs: [3, 120], startSecs: [1, 30], setN: [1, 20], songSecs: [3, 120], clip: [1, 30], more: [1, 30], votePct: [10, 100], partSecs: [15, 300], vol: [0, 10], movieSecs: [5, 180], movieAns: [3, 120], boardLen: [20, 40], boardBonus: [0, 5000] };
 const OPTS = { assocStyle: ["teams", "seat", "free"], songStyle: ["buzz", "type", "teams"], movieStyle: ["pick", "buzz", "type", "teams"] };
 const isClip = (q) => !!q && (q.type === "song" || (q.type === "movie" && !!q.yt)); // rounds that use the YouTube player
@@ -84,7 +84,7 @@ const ModeEngine = {
   modeHost(a, m) {
     const S = this.S, g = S.g, free = !LIVE.includes(S.phase), set = S.set;
     const go = {
-      mode: () => { if (free && MODES[m.k]) { S.mode = m.k; S.phase = "idle"; S.q = null; S.last = null; S.g = null; S.only = null; if (m.k === "assoc" && set.assocStyle === "teams") set.teams = true; if ((m.k === "song" && set.songStyle === "teams") || (m.k === "movie" && set.movieStyle === "teams")) set.teams = true; } },
+      mode: () => { if (free && MODES[m.k]) { if (set.fresh && m.k !== S.mode && (S.players.some((p) => p.score) || S.teams.some((t) => t.adj))) this.zero(); S.mode = m.k; S.phase = "idle"; S.q = null; S.last = null; S.g = null; S.only = null; if (m.k === "assoc" && set.assocStyle === "teams") set.teams = true; if ((m.k === "song" && set.songStyle === "teams") || (m.k === "movie" && set.movieStyle === "teams")) set.teams = true; } },
       reroll: () => { if (["words", "songs", "movies", "partner"].includes(m.k)) this.upNext(m.k, true); },
       swap: () => { if (S.teams[m.i]) S.rep[m.i]++; },
       word: () => { if (!free) return; const w = this.take("words", m.id); if (!w) return; let only = null; if (set.assocStyle === "teams") { const r = this.reps(); only = r.filter(Boolean); r.forEach((id, i) => { if (id) S.rep[i]++; }); if (!only.length) only = null; } S.mode = "assoc"; this.live({ id: w.id, type: "word", prompt: w.w, answer: w.eg || "", pts: w.pts, secs: set.assocSecs }, only); },
