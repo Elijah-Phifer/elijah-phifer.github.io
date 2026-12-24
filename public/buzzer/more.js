@@ -1,15 +1,14 @@
 // More of everything, plus the tags that the song and movie filters use.
 // Tags are  era who kinds level : era 1-4, who b (kids can get it too) or a (mostly adults will), kinds are letters, level 1-3.
 "use strict";
-const FLT = {
-  songs: { era: [[1, "Before 1960"], [2, "60s and 70s"], [3, "80s and 90s"], [4, "2000 and newer"]], kind: [["p", "Pop and rock"], ["s", "Soul, R&B and rap"], ["c", "Old-school classics"], ["h", "Carols and instrumentals"], ["f", "Funny and kid songs"], ["y", "Country"], ["j", "Jazz singers"]] },
-  movies: { era: [[1, "Before 1980"], [2, "80s and 90s"], [3, "2000s"], [4, "2010 and newer"]], kind: [["f", "Family"], ["c", "Comedy"], ["r", "Romance and drama"], ["m", "Musical"], ["a", "Action"], ["t", "Cartoon"]] }
+const FLT = { // "pick" chips are groups of favorites; a song can be in several
+  songs: { pick: [["bk", "Black favorites"], ["mv", "Songs from Black movies"], ["kem", "KEM"]], sea: [["x", "Christmas songs"], ["n", "Not Christmas"]], era: [[1, "Before 1960"], [2, "60s and 70s"], [3, "80s and 90s"], [4, "2000 and newer"]], kind: [["p", "Pop and rock"], ["s", "Soul, R&B and rap"], ["c", "Old-school classics"], ["h", "Carols and instrumentals"], ["f", "Funny and kid songs"], ["y", "Country"], ["j", "Jazz singers"]] },
+  movies: { pick: [["bk", "Black Christmas favorites"]], era: [[1, "Before 1980"], [2, "80s and 90s"], [3, "2000s"], [4, "2010 and newer"]], kind: [["f", "Family"], ["c", "Comedy"], ["r", "Romance and drama"], ["m", "Musical"], ["a", "Action"], ["t", "Cartoon"]] }
 };
-const FBK = { songs: "Otis, Stevie, Luther, Whitney, Ella, The Jackson 5 and more", movies: "The Wiz, This Christmas, Friday After Next and more" };
 const FWHO = [["", "Everyone"], ["k", "Mostly kids"], ["a", "Mostly adults"]], FLV = [[1, "Easy"], [2, "Medium"], [3, "Hard"]];
 const setTag = (x, t) => { const [e, w, k, l] = t.split(" "); Object.assign(x, { era: +e, who: w, kind: k, lv: +l }); return x; };
-const fits = (x, f) => !x.era || !f || ((!f.bk || x.bk) && (!f.who || x.who === (f.who === "k" ? "b" : "a")) && (!f.era.length || f.era.includes(x.era)) && (!f.kind.length || f.kind.some((k) => x.kind.includes(k))) && (!f.lv.length || f.lv.includes(x.lv)));
-const noFlt = () => ({ who: "", bk: false, era: [], kind: [], lv: [] });
+const fits = (x, f) => !x.era || !f || ((!f.pick?.length || f.pick.some((k) => k === "kem" ? /^KEM/.test(x.by || "") : x[k])) && (!f.sea?.length || f.sea.includes(x.nx ? "n" : "x")) && (!f.who || x.who === (f.who === "k" ? "b" : "a")) && (!f.era.length || f.era.includes(x.era)) && (!f.kind.length || f.kind.some((k) => x.kind.includes(k))) && (!f.lv.length || f.lv.includes(x.lv)));
+const noFlt = () => ({ who: "", pick: [], sea: [], era: [], kind: [], lv: [] });
 
 // ---- songs already in packs.js, in the same order
 `3 b p 1|3 b p 1|1 b p 1|1 b c 1|1 a c 2|2 b s 1|1 b c 2|3 a h 3|1 a c 3|2 b f 1|2 a s 2|2 b p 1|1 b f 1|2 a s 2|2 b s 2|2 b c 1|2 b c 1|1 a c 1|2 a c 1|2 b f 1|2 b h 2|2 b sf 1|2 b fy 1|1 a c 1|1 b p 1|1 b f 2|2 a s 2|1 a c 2|4 b h 1|1 a c 2|4 a c 2|4 b c 1|1 a c 2|2 b c 1|1 a c 1|1 b h 2|2 a h 2|1 b h 2|3 b h 2|4 a h 2|2 b h 1|2 b hf 1|4 b p 2|4 b p 2|4 b p 2|2 a p 2|3 a p 2|3 a h 3|3 a s 3|3 a p 3`.split("|").forEach((t, i) => setTag(SONGS[i], t));
@@ -132,7 +131,40 @@ LaR1u3z7wpA|The First Noel|Nat King Cole|first noel|2 b hj 1
 KtZ6rmdfUv8|Away in a Manger|Nat King Cole||2 b hj 1
 APaZ3lGZWbg|Frosty the Snowman|Nat King Cole|frosty|1 b cfj 1`.split("\n").map((l) => { const [yt, title, by, alt, t] = l.split("|"); return setTag({ id: "s" + yt, yt, title, by, alt: alt ? alt.split(";") : [] }, t); }));
 SONGS.forEach((x) => { if (/Nat King|Nancy Wilson|Guaraldi|Eartha|Sinatra/.test(x.by) && x.kind && !x.kind.includes("j")) x.kind += "j"; });
-SONGS.forEach((x) => { x.bk = /Mariah|Stevie|Jackson 5|Otis|Temptations|Luther|Whitney|Donny|Mahalia|Nat King|Eartha|Darlene|Ronettes|Crystals|Run-DMC|Mathis|Drifters|Charles Brown|Boyz|Emotions|Kurtis|Ray Charles|CeeLo|Fantasia|Nancy Wilson|LaBelle|Ella Fitz|Armstrong|Dinah Wash/.test(x.by); });
+// KEM and songs from Black movies. The last letters: x a Christmas song, n not one, m from a movie.
+SONGS.push(...`DiV7ffrd4mo|Be Mine for Christmas|KEM and Ledisi|be mine|4 b s 1|x
+dHd89cWxoNI|A Christmas Song for You|KEM|christmas song for you|4 a s 2|x
+jxCNVKVF8LY|Doo Wop Christmas|KEM|thats what christmas is all about|4 a s 2|x
+-4kOoUlwFFg|Merry Christmas Baby|KEM||4 a s 1|x
+36AhzX0QKho|Glorify the King|KEM||4 a sh 3|x
+ae4OCGoiDko|Jesus|KEM with Patti LaBelle and Ronald Isley||4 a sh 3|x
+4zb6Dbp7VjU|Love Calls|KEM||4 a s 2|n
+MVBmBR7kL-w|I Can't Stop Loving You|KEM|cant stop loving you|4 a s 1|n
+oOfGGjr6Aq4|Share My Life|KEM||4 a s 3|n
+RXlExEqPZjk|Ease on Down the Road|Diana Ross and Michael Jackson, from The Wiz|ease on down|2 b s 1|nm
+sRKT_CVeWt0|Home|Diana Ross, from The Wiz|when i think of home|2 a s 1|nm
+Q9RtLGrdm68|You Can't Win|Michael Jackson, from The Wiz|cant win|2 a s 2|nm
+60Byn4vHcO8|Believe in Yourself|Lena Horne, from The Wiz|if you believe;believe in yourself if you believe|2 a s 2|nm
+_7_k4aU6UtY|Don't Nobody Bring Me No Bad News|Mabel King, from The Wiz|no bad news;bring me no bad news|2 a s 1|nm
+6GCo8FVco58|Mean Ole Lion|Ted Ross, from The Wiz|im a mean ole lion;mean old lion|2 b s 2|nm
+0HDfPl2K3ws|Slide Some Oil to Me|Nipsey Russell, from The Wiz|slide some oil|2 b s 2|nm
+fc7_1GAYNOw|A Brand New Day|The Wiz cast|brand new day;everybody rejoice;cant you feel a brand new day|2 b s 1|nm
+FQGt6VNm_iQ|I Believe in You and Me|Whitney Houston, from The Preacher's Wife|believe in you and me|3 a s 1|nm
+fVyO0I_kJuw|Step by Step|Whitney Houston, from The Preacher's Wife||3 a s 2|nm
+l1zHFT4zsa8|Joy to the World|Whitney Houston and the Georgia Mass Choir, from The Preacher's Wife||3 b sh 1|xm
+eump2RG4TGQ|Who Would Imagine a King|Whitney Houston, from The Preacher's Wife|imagine a king|3 a sh 3|xm
+b9XNyeeJZ2k|This Christmas|Chris Brown, from This Christmas|hang all the mistletoe|4 b s 1|xm
+VvUPtjz0iFk|This Day|Usher and Kiana Ledé, from Jingle Jangle||4 b s 3|xm
+wrTuV4Szxzo|Exhale (Shoop Shoop)|Whitney Houston, from Waiting to Exhale|exhale;shoop shoop;shoop|3 a s 1|nm
+RQIAlOAOHkk|A Song for Mama|Boyz II Men, from Soul Food|song for mama;mama|3 a s 1|nm
+_ympijPVXbc|Listen|Beyoncé, from Dreamgirls||4 a s 1|nm
+nFmCsrwWmLY|And I Am Telling You I'm Not Going|Jennifer Hudson, from Dreamgirls|and i am telling you;and im telling you;im not going|4 a s 1|nm
+VMPuhHVIIp0|One Night Only|Beyoncé and Jennifer Hudson, from Dreamgirls||4 a s 2|nm
+HPslk0aa2ZU|Joyful, Joyful|Lauryn Hill, from Sister Act 2|joyful joyful we adore thee|3 b sh 1|nm
+z-4mtA6Z88k|Oh Happy Day|The choir from Sister Act 2|o happy day|3 b sh 1|nm
+3JWTaaS7LdU|I Will Always Love You|Whitney Houston, from The Bodyguard|always love you|3 a s 1|nm
+FxYw0XPEoKE|I Have Nothing|Whitney Houston, from The Bodyguard|have nothing|3 a s 1|nm`.split("\n").map((l) => { const [yt, title, by, alt, t, o] = l.split("|"); return setTag({ id: "s" + yt, yt, title, by, alt: alt ? alt.split(";") : [], nx: o[0] === "n", mv: o.includes("m"), bk: true }, t); }));
+SONGS.forEach((x) => { x.bk = x.bk || /Mariah|Stevie|Jackson 5|Otis|Temptations|Luther|Whitney|Donny|Mahalia|Nat King|Eartha|Darlene|Ronettes|Crystals|Run-DMC|Mathis|Drifters|Charles Brown|Boyz|Emotions|Kurtis|Ray Charles|CeeLo|Fantasia|Nancy Wilson|LaBelle|Ella Fitz|Armstrong|Dinah Wash/.test(x.by); });
 MOVIES.forEach((x) => { x.bk = ["A Madea Christmas", "Holiday Rush", "The Best Man Holiday", "The Preacher's Wife", "The Perfect Holiday", "Trading Places", "A Diva's Christmas Carol", "Black Nativity", "Merry Liddle Christmas", "Friday After Next", "This Christmas", "Candy Cane Lane", "Jingle Jangle", "Almost Christmas", "Meet Me Next Christmas", "Last Holiday", "The Wiz", "Dashing Through the Snow", "The Kid Who Loved Christmas", "Boxing Day", "Holiday Heart"].includes(x.title); });
 
 // ---- song association
