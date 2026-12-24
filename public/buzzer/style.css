@@ -163,3 +163,4 @@ kbd{display:none;font:400 15px Pix,sans-serif;margin-left:12px;padding:2px 8px;b
 .lob .btn{font-size:1.7vw;min-height:0;padding:.5em 1em}.now{min-height:1.4em}
 @media(hover:hover) and (min-width:900px){kbd{display:inline-block}}
 @media(min-width:900px){.host #app{max-width:1240px;padding-bottom:90px}.host .hm:has(aside){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}.host .hm aside{display:grid;gap:10px}.host .hm:not(:has(aside)){max-width:760px;margin:auto}.host .sheet .card{max-width:640px}.modes{grid-template-columns:repeat(4,1fr)}.hp{font-size:30px}}
+.lite .lights i,.lite .burst,.lite .status.go{animation:none}

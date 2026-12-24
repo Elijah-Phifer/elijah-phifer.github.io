@@ -272,7 +272,7 @@ function startTV(old) {
   G.onChange = () => {
     const V = G.view("tv"), s = S(), lob = s.phase === "lobby", cur = G.P(s.cur), joinURL = linkTo("j=" + s.code);
     document.body.dataset.phase = s.phase;
-    document.body.dataset.kind = s.q?.type || ""; Band.setVol(s.set.vol / 10); Band.play(tuneFor(s));
+    document.body.dataset.kind = s.q?.type || ""; document.body.classList.toggle("lite", !!s.set.lite); Band.setVol(s.set.vol / 10); Band.play(tuneFor(s));
     put($("#top"), `<b class="logo">Jingle Buzz</b>${G.net !== "ok" ? `<span class="warn">${G.net === "wait" ? "Connecting to the matchmaking server" : "Can't reach the matchmaking server. Trying again"}</span>` : ""}
       <span class="join">${lob ? "" : `Join at <b>${esc(shortURL())}</b> with code <b class="code">${s.code}</b>`}</span><button class="mini" data-a="win">Host window</button><button class="mini" data-a="host">Host code</button><button class="mini" data-a="full">Full screen</button>`);
     let h = "";
@@ -343,7 +343,7 @@ function scene(c) {
   tree(8, 166, 26, "#1c7a43"); tree(92, 168, 30, "#1c7a43"); tree(226, 168, 28, "#1c7a43"); tree(312, 167, 30, "#1c7a43");
   b.fillStyle = "#f4fbff"; for (let i = 0; i < W; i++) { const h = 13 + Math.sin(i / 22 + 2) * 3 | 0; b.fillRect(i, H - h, 1, h); }
   const f = Array.from({ length: 90 }, () => [r() * W, r() * H, .12 + r() * .35, r() * 6, r() > .8 ? 2 : 1]), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let last = 0; const draw = (t) => { if (!c.isConnected) return; if (t - last > 50 || still) { last = t; x.drawImage(bg, 0, 0); x.fillStyle = "#fff"; for (const s of f) { s[1] += s[2] * 2; if (s[1] > H) s[1] = -2; x.fillRect((s[0] + Math.sin(t / 1400 + s[3]) * 5 + W) % W | 0, s[1] | 0, s[4], s[4]); } } if (!still) requestAnimationFrame(draw); }; draw(99);
+  let last = 0; const draw = (t) => { if (!c.isConnected) return; if (document.body.classList.contains("lite")) return void setTimeout(() => requestAnimationFrame(draw), 500); if (t - last > 50 || still) { last = t; x.drawImage(bg, 0, 0); x.fillStyle = "#fff"; for (const s of f) { s[1] += s[2] * 2; if (s[1] > H) s[1] = -2; x.fillRect((s[0] + Math.sin(t / 1400 + s[3]) * 5 + W) % W | 0, s[1] | 0, s[4], s[4]); } } if (!still) requestAnimationFrame(draw); }; draw(99);
 }
 
 // ---------- player phone ----------
@@ -465,7 +465,8 @@ function startHost(code, key) {
     <h2>Scoring</h2>${t("half", "Wrong answers cost half")}${t("neg", "Scores can go below zero")}
     <h2>Made-up rounds</h2><div class="stk"><span>Seconds</span>${step("secs", V.set.secs, 5)}</div><div class="stk"><span>Points</span>${step("pts", V.set.pts, 50)}</div>
     <h2>Buzzers</h2>${t("early", "Freeze early buzzers", "Tapping before buzzers open costs one second")}
-    <h2>TV sound</h2>${t("voice", "Say names out loud")}${t("read", "Read questions out loud")}${t("sfx", "Sound effects")}${t("music", "8-bit music", "Plays in the menu and quiet moments, and stops for songs")}<div class="stk"><span>Music volume</span>${step("vol", V.set.vol, 1)}</div>`;
+    <h2>TV sound</h2>${t("voice", "Say names out loud")}${t("read", "Read questions out loud")}${t("sfx", "Sound effects")}${t("music", "8-bit music", "Plays in the menu and quiet moments, and stops for songs")}<div class="stk"><span>Music volume</span>${step("vol", V.set.vol, 1)}</div>
+    <h2>Casting to a TV</h2>${t("lite", "Still background", "Stops the snow and lights so a cast has less to send. Turn it on if sound or picture stutters")}`;
   }
   function render() {
     if (bad) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p class="warn">${esc(bad)}</p><p>Press H on the TV's keyboard, or its Host code button, and scan the new code.</p></div>`);

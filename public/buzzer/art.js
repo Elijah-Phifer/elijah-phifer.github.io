@@ -50,13 +50,27 @@ const STARTER = [
 // ---- sound: square waves only
 const Sfx = {
   ac: null,
-  wake() { try { this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)(); this.ac.resume(); } catch (e) {} },
+  // Big buffers ("playback") ride out the CPU spikes that casting causes. Everything goes through one gentle
+  // low-pass and limiter, because raw square waves turn harsh once a cast compresses them.
+  wake() {
+    try {
+      if (!this.ac) {
+        const a = this.ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" }), lp = a.createBiquadFilter(), lim = a.createDynamicsCompressor(); this.out = a.createGain();
+        lp.type = "lowpass"; lp.frequency.value = 6500; lp.Q.value = .5; lim.threshold.value = -9; lim.ratio.value = 14; lim.knee.value = 6; lim.attack.value = .003; lim.release.value = .12;
+        this.out.connect(lp).connect(lim).connect(a.destination);
+        // TVs and cast devices go to sleep in silence and swallow the start of the next sound. A hiss far too quiet to hear keeps them awake.
+        const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * .0006;
+        const n = a.createBufferSource(); n.buffer = b; n.loop = true; n.connect(a.destination); n.start();
+      }
+      this.ac.resume(); if (typeof Band !== "undefined" && Band.mode && !Band.on && !Band.making) Band.start();
+    } catch (e) {}
+  },
   tone(f, t = 0, d = .1, v = .08, type = "square", to) {
     const a = this.ac; if (!a || a.state !== "running") return;
     const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t;
     o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d);
-    g.gain.setValueAtTime(v, s); g.gain.setValueAtTime(v, s + d * .7); g.gain.linearRampToValueAtTime(0.0001, s + d);
-    o.connect(g).connect(a.destination); o.start(s); o.stop(s + d + .02);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .005); g.gain.setValueAtTime(v, s + Math.max(.006, d * .7)); g.gain.linearRampToValueAtTime(0.0001, s + d);
+    o.connect(g).connect(this.out); o.start(s); o.stop(s + d + .02);
   },
   seq(a, step, d, v, ty) { a.forEach((f, i) => f && this.tone(f, i * step, d || step, v, ty)); },
   join(i) { const b = 392 * Math.pow(2, (i % 12) / 12); this.seq([b, b * 1.25, b * 1.5], .07); },

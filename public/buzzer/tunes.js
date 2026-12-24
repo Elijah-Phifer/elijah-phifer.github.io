@@ -32,27 +32,46 @@ function score(t) { // [beatTime(quarters), midi, lengthQuarters, voice]
     for (let b = 0; b < len; b++) { const k = b % (len % 3 === 0 && len !== 4 ? 3 : 2); ev.push([a + b, k ? r + 7 : r, .5, "b"]); if (!t.calm || b % 1 === 0) { ev.push([a + b, r + 24 + [0, third, 7, third][b % 4], .24, "a"], [a + b + .5, r + 24 + [third, 7, 12, 7][b % 4], .24, "a"]); } if (!t.calm) ev.push([a + b + .5, 0, .05, "h"]); } });
   ev.sort((x, y) => x[0] - y[0]); return t._s = { ev, end };
 }
+// Each tune is rendered to one finished recording first, then simply played back. Nothing is scheduled live,
+// so a busy page (casting, animation) can't make notes drop out.
 const Band = {
-  mode: null, idx: 0, vol: .5, order: null,
+  mode: null, vol: .5, order: null, cache: new Map(), tok: 0,
   play(mode) { // "carols", "calm", "groove", "tense" or null
     if (mode === this.mode) return; const was = this.mode; this.mode = mode;
-    if (was === "carols" || was === "calm") this.keep = { t: this.tune, beat: this.beat(), was };
-    this.stopNow(); if (!mode) return; clearInterval(this.iv); this.iv = setInterval(() => this.pump(), 60); this.begin(); this.onName?.();
+    if ((was === "carols" || was === "calm") && this.on) this.keep = { t: this.tune, beat: this.beat(), was };
+    this.stopNow(); if (mode && Sfx.ac) this.start(); this.onName?.();
   },
-  setVol(v) { this.vol = v; if (this.g) this.g.gain.value = v; },
-  stopNow() { clearInterval(this.iv); this.iv = null; if (this.g) { try { const g = this.g, a = Sfx.ac; g.gain.setTargetAtTime(0, a.currentTime, .04); setTimeout(() => g.disconnect(), 300); } catch (e) {} this.g = null; } this.on = false; },
-  beat() { return this.on && Sfx.ac ? Math.max(0, (Sfx.ac.currentTime - this.t0) / this.spb) : 0; },
+  setVol(v) { this.vol = v; if (this.g) this.g.gain.setTargetAtTime(v, Sfx.ac.currentTime, .03); },
+  stopNow() { this.tok++; clearTimeout(this.nx); this.making = false; if (this.g) { const g = this.g, s = this.src, a = Sfx.ac; try { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, a.currentTime, .05); s.onended = null; s.stop(a.currentTime + .4); } catch (e) {} this.g = this.src = null; } this.on = false; },
+  beat() { return this.on ? Math.max(0, (Sfx.ac.currentTime - this.t0) / this.spb) : 0; },
   next() { const L = TUNES.map((t, i) => i).filter((i) => this.mode === "calm" ? TUNES[i].calm : true); if (!this.order?.length) { this.order = L.filter((i) => i !== this.tune).sort(() => Math.random() - .5); if (this.tune === undefined && this.mode === "carols") this.order = [0, ...this.order.filter((i) => i)]; } let i = this.order.shift(); if (this.mode === "calm" && !TUNES[i].calm) i = L[Math.floor(Math.random() * L.length)]; return i; },
-  begin() { this.pending = true; this.pump(); },
-  start(from = 0) { const a = Sfx.ac; if (!this.g) { this.g = a.createGain(); this.g.gain.value = this.vol; this.g.connect(a.destination); }
-    const L = LOOPS[this.mode]; if (L) { this.spb = 60 / L.bpm; this.t0 = a.currentTime + .05; this.step = 0; } else { const k = this.keep; if (k && k.t !== undefined && k.was === this.mode && !from) { this.tune = k.t; from = Math.max(0, Math.floor(k.beat) - 1); } else this.tune = this.next(); this.keep = null; const s = score(TUNES[this.tune]); this.spb = 60 / TUNES[this.tune].bpm; this.t0 = a.currentTime + .08 - from * this.spb; this.k = s.ev.findIndex((e) => e[0] >= from); if (this.k < 0) this.k = 0; }
-    this.on = true; this.pending = false; this.onName?.(); },
-  pump() { const a = Sfx.ac; if (!this.mode || !a || a.state !== "running") return; if (this.pending) this.start();
-    const till = a.currentTime + (document.hidden ? 1.4 : .25), L = LOOPS[this.mode];
-    if (L) { for (;;) { const t = this.t0 + this.step * this.spb / 2; if (t > till) break; const n = L.bass[this.step % 16]; if (n) this.note(hz(n), t, this.spb * .42, "b", 1.15); if (L.hat) this.hat(t, this.step % 2 ? .03 : .012); if (this.step % 8 === 4) this.hat(t, .07, .09); this.step++; } return; }
-    const s = score(TUNES[this.tune]); while (this.k < s.ev.length) { const e = s.ev[this.k], t = this.t0 + e[0] * this.spb; if (t > till) break; if (e[3] === "h") this.hat(t, .014); else this.note(hz(e[1]), Math.max(t, a.currentTime), e[2] * this.spb, e[3], 1); this.k++; }
-    if (this.k >= s.ev.length && a.currentTime > this.t0 + s.end * this.spb + 1.1) this.start(0); },
-  note(f, t, d, v, m) { const a = Sfx.ac, o = a.createOscillator(), g = a.createGain(), V = { m: .085, a: .022, b: .13 }[v] * m; o.type = v === "b" ? "triangle" : "square"; o.frequency.value = f; const e = t + Math.max(.04, d * (v === "m" ? .88 : .95)); g.gain.setValueAtTime(V, t); g.gain.setValueAtTime(V * (v === "m" ? .75 : .6), t + Math.min(.09, d / 3)); g.gain.setValueAtTime(V * .6, Math.max(t + .02, e - .025)); g.gain.linearRampToValueAtTime(.0001, e); o.connect(g).connect(this.g); o.start(t); o.stop(e + .02); },
-  hat(t, v, d = .03) { const a = Sfx.ac; if (!this.nb) { this.nb = a.createBuffer(1, 4096, a.sampleRate); const x = this.nb.getChannelData(0); for (let i = 0; i < 4096; i++) x[i] = Math.random() > .5 ? 1 : -1; } const s = a.createBufferSource(), g = a.createGain(); s.buffer = this.nb; s.playbackRate.value = .7; g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(.0001, t + d); s.connect(g).connect(this.g); s.start(Math.max(t, a.currentTime), Math.random() * .03, d + .01); }
+  record(key) { // -> Promise<AudioBuffer>
+    if (this.cache.has(key)) return this.cache.get(key); const p = this.synth(key); this.cache.set(key, p);
+    p.catch(() => this.cache.delete(key)); if (this.cache.size > 5) for (const k of this.cache.keys()) if (k !== key && k !== this.tune && !LOOPS[k]) { this.cache.delete(k); break; }
+    return p;
+  },
+  async synth(key) { // write the samples ourselves: quick, and every note starts and ends at zero so nothing clicks
+    const sr = Sfx.ac.sampleRate, L = LOOPS[key], T = L ? null : TUNES[key], sc = T && score(T), spb = 60 / (L || T).bpm, N = Math.ceil((L ? 8 * spb : sc.end * spb + .5) * sr), buf = Sfx.ac.createBuffer(1, N, sr), x = buf.getChannelData(0);
+    const note = (f, t, d, v, m) => {
+      const V = { m: .085, a: .022, b: .13 }[v] * m, n0 = Math.round(t * sr), n = Math.min(N - n0, Math.floor(Math.max(.05, d * (v === "m" ? .88 : .95)) * sr)), at = .006 * sr, dc = Math.min(.1 * sr, n / 2), rl = .018 * sr, st = f / sr; let ph = 0;
+      for (let i = 0; i < n; i++) {
+        let y; if (v === "b") y = 1 - 4 * Math.abs(((ph + .25) % 1) - .5); else { y = ph < .5 ? 1 : -1; const q = (ph + .5) % 1; if (ph < st) { const u = ph / st; y += u + u - u * u - 1; } else if (ph > 1 - st) { const u = (ph - 1) / st; y += u * u + u + u + 1; } if (q < st) { const u = q / st; y -= u + u - u * u - 1; } else if (q > 1 - st) { const u = (q - 1) / st; y -= u * u + u + u + 1; } } // softened square edges
+        x[n0 + i] += y * V * Math.min(1, i / at) * (i < dc ? 1 - .34 * i / dc : .66) * Math.min(1, (n - i) / rl); ph += st; if (ph >= 1) ph -= 1;
+      }
+    };
+    const hat = (t, v, d = .03) => { const n0 = Math.round(t * sr), n = Math.min(N - n0, Math.floor(d * sr)); let r = 1; for (let i = 0; i < n; i++) { if (i % 2 === 0) r = Math.random() > .5 ? 1 : -1; x[n0 + i] += r * v * Math.min(1, i / 60) * (1 - i / n); } };
+    if (L) for (let i = 0; i < 16; i++) { const t = i * spb / 2, n = L.bass[i]; if (n) note(hz(n), t, spb * .42, "b", 1.15); hat(t, i % 2 ? .03 : .012); if (i % 8 === 4) hat(t, .07, .09); }
+    else { let t0 = performance.now(); for (const [b, n, l, v] of sc.ev) { if (v === "h") hat(b * spb, .014); else note(hz(n), b * spb, l * spb, v, 1); if (!document.hidden && performance.now() - t0 > 10) { await new Promise((r) => setTimeout(r)); t0 = performance.now(); } } }
+    return buf;
+  },
+  async start() {
+    const t = ++this.tok, a = Sfx.ac, L = LOOPS[this.mode]; if (!a || !this.mode) return; this.making = true; let key = this.mode, from = 0;
+    if (!L) { const k = this.keep; if (k && k.t !== undefined && k.was === this.mode) { this.tune = k.t; from = Math.max(0, Math.floor(k.beat) - 1); } else this.tune = this.next(); this.keep = null; key = this.tune; }
+    const spb = 60 / (L || TUNES[key]).bpm; let buf; try { buf = await this.record(key); } catch (e) { this.making = false; return; } if (t !== this.tok) return;
+    let at = from * spb; if (at >= buf.duration - 1) at = 0; const s = this.src = a.createBufferSource(), g = this.g = a.createGain(); s.buffer = buf; s.loop = !!L; g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(this.vol, a.currentTime + .04); s.connect(g).connect(Sfx.out); s.start(0, at);
+    this.spb = spb; this.t0 = a.currentTime - at; this.on = true; this.making = false; s.onended = () => { if (t !== this.tok) return; this.on = false; this.g = this.src = null; this.nx = setTimeout(() => t === this.tok && this.start(), 700); };
+    if (!L) { if (!this.order?.length) { const i = this.tune, o = this.next(); this.order.unshift(o); this.tune = i; } this.record(this.order[0]).catch(() => {}); } // have the next one ready
+    this.onName?.();
+  }
 };
 if (typeof module !== "undefined") module.exports = { TUNES, score };

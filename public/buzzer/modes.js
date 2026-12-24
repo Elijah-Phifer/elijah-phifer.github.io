@@ -3,7 +3,7 @@
 "use strict";
 const MODES = { quiz: ["Quiz and made-up rounds", "Your own questions, pictures and challenges, or anything you make up live"], assoc: ["Song association", "A word goes up. Buzz, then sing a song that has it in the title or lyrics"], song: ["Guess that Christmas song", "A second or two of a song plays. Vote for more if you need it"], partner: ["Do you know your partner?", "One of you answers, the other guesses the answer"] };
 const LIVE = ["called", "answering", "open", "typing", "seat", "write", "review"];
-const CFG = { assocStyle: "teams", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5 };
+const CFG = { assocStyle: "teams", level: 0, assocSecs: 10, findSecs: 12, startSecs: 3, setN: 5, missPts: 50, songStyle: "buzz", songPts: 200, songSecs: 10, clip: 2, more: 3, votePct: 50, firstTeam: true, partSecs: 60, partPts: 100, vol: 5, lite: false };
 const LIM = { secs: [3, 600], level: [0, 4], assocSecs: [3, 120], findSecs: [3, 120], startSecs: [1, 30], setN: [1, 20], songSecs: [3, 120], clip: [1, 30], more: [1, 30], votePct: [10, 100], partSecs: [15, 300], vol: [0, 10] };
 const OPTS = { assocStyle: ["teams", "seat", "free"], songStyle: ["buzz", "type", "teams"] };
 const pick1 = (a) => a[Math.floor(Math.random() * a.length)];
