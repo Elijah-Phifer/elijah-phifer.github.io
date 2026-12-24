@@ -49,7 +49,7 @@ const STARTER = [
 
 // ---- sound: square waves only
 const Sfx = {
-  ac: null, music: null,
+  ac: null,
   wake() { try { this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)(); this.ac.resume(); } catch (e) {} },
   tone(f, t = 0, d = .1, v = .08, type = "square", to) {
     const a = this.ac; if (!a || a.state !== "running") return;
@@ -67,12 +67,5 @@ const Sfx = {
   up() { this.seq([392, 330, 262, 196], .16, .18, .1); },
   yes() { this.seq([523, 659, 784, 1047, 784, 1047, 1319], .08, .1, .09); },
   no() { this.tone(196, 0, .22, .12, "sawtooth", 150); this.tone(147, .25, .45, .12, "sawtooth", 80); },
-  win() { this.seq([523,523,523,698,880,0,698,880,1047,0,1047,1175,1397], .13, .16, .09); },
-  lobby(on) { // Jingle Bells (J. Pierpont, 1857)
-    clearInterval(this.music); this.music = null; if (!on) return;
-    const E=659,F=698,G=784,C=523,D=587, S=[E,0,E,0,E,0,0,0,E,0,E,0,E,0,0,0,E,0,G,0,C,0,0,D,E,0,0,0,0,0,0,0,F,0,F,0,F,0,0,F,F,0,E,0,E,0,E,E,E,0,D,0,D,0,E,0,D,0,0,0,G,0,0,0,
-      E,0,E,0,E,0,0,0,E,0,E,0,E,0,0,0,E,0,G,0,C,0,0,D,E,0,0,0,0,0,0,0,F,0,F,0,F,0,0,F,F,0,E,0,E,0,E,E,G,0,G,0,F,0,D,0,C,0,0,0,0,0,0,0];
-    const B=[131,196,131,196,131,196,131,196,175,262,131,196,147,220,196,247,131,196,131,196,131,196,131,196,175,262,131,196,196,247,131,131]; let i = 0;
-    this.music = setInterval(() => { const n = S[i % 128]; if (n) this.tone(n, 0, .13, .028); if (i % 4 === 0) this.tone(B[(i / 4) % 32], 0, .2, .035, "triangle"); i++; }, 135);
-  }
+  win() { this.seq([523,523,523,698,880,0,698,880,1047,0,1047,1175,1397], .13, .16, .09); }
 };

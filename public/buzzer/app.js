@@ -23,7 +23,7 @@ const linkTo = (hash) => location.href.split("#")[0] + "#" + hash;
 const img = (url) => /^sprite:\w+$/.test(url || "") ? spriteURL(url.slice(7), 240) : /^data:image\/(png|jpeg|webp|gif);base64,/.test(url || "") ? url : "";
 const ava = (i, cls = "") => `<span class="ava ${cls}" style="--t:${TILE[i % 12]}"><img src="${spriteURL(AVS[i % 12])}" alt=""></span>`;
 const TEAMC = ["#f04438", "#35b45a", "#ffd23f", "#4aa3df"];
-const TYPES = { trivia: "Trivia", challenge: "Challenge", picture: "Picture", live: "Live round" };
+const TYPES = { trivia: "Trivia", challenge: "Challenge", picture: "Picture", live: "Live round", word: "Song association", song: "Christmas song" };
 let wl; const awake = async () => { try { wl = await navigator.wakeLock?.request("screen"); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && wl) awake(); });
 
@@ -53,25 +53,40 @@ async function shrink(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// ---------- another window in the same browser talks to the TV directly, no network needed ----------
+function localLink(code) {
+  return new Promise((ok) => {
+    if (!window.BroadcastChannel) return ok(null); const me = rid(10), bc = new BroadcastChannel("jb-" + code), on = {}; let done = false;
+    const c = { local: true, open: true, on: (e, f) => { on[e] = f; }, send: (m) => { if (c.open) bc.postMessage({ from: me, m }); }, close: () => { if (!c.open) return; c.send({ t: "bye" }); c.open = false; bc.close(); } };
+    bc.onmessage = ({ data: d }) => { if (d?.to !== me) return; if (d.yo && !done) { done = true; ok(c); } else if (d.gone) { c.open = false; bc.close(); on.close?.(); } else if (d.m) on.data?.(d.m); };
+    bc.postMessage({ from: me, hi: 1 }); setTimeout(() => { if (!done) { done = true; c.open = false; bc.close(); ok(null); } }, 350);
+  });
+}
 // ---------- phone side of the connection ----------
 class Link {
   constructor(code, hello, onMsg, onStatus) { Object.assign(this, { code, hello, onMsg, onStatus, off: 0, best: 1e9, n: 0, seen: 0 }); this.go(); this.hb = setInterval(() => this.beat(), 2500);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.beat(true); }); }
   now() { return Date.now() + this.off; }
   go() {
-    clearTimeout(this.rt); try { this.peer?.destroy(); } catch (e) {}
-    this.ok = false; const p = this.peer = new Peer(PEER_OPTS), mine = () => this.peer === p && !this.dead;
-    this.started = Date.now();
+    clearTimeout(this.rt); try { this.peer?.destroy(); this.c?.local && this.c.close(); } catch (e) {} this.peer = this.c = null;
+    this.ok = false; this.started = Date.now(); const turn = this.turn = {};
+    localLink(this.code).then((c) => { if (this.turn !== turn || this.dead) { c?.close(); return; } if (c) this.wire(c, () => this.turn === turn && !this.dead); else this.remote(); });
+  }
+  wire(c, mine) {
+    this.c = c; const up = () => { if (!mine()) return; this.ok = true; this.n = 0; this.best = 1e9; this.seen = Date.now(); c.send(this.hello()); for (let i = 0; i < 5; i++) setTimeout(() => this.ping(), i * 200); };
+    c.on("open", up); if (c.local) up();
+    c.on("data", (m) => {
+      if (!mine() || !m || typeof m !== "object") return; this.seen = Date.now();
+      if (m.t === "pong") { const rt = Date.now() - m.c; if (rt <= this.best + 15) { this.best = Math.min(rt, this.best); this.off = m.s + rt / 2 - Date.now(); } return; }
+      this.onMsg(m);
+    });
+    c.on("close", () => mine() && this.retry("lost"));
+  }
+  remote() {
+    const p = this.peer = new Peer(PEER_OPTS), mine = () => this.peer === p && !this.dead;
     p.on("open", () => {
       if (!mine()) return;
-      const c = this.c = p.connect(PRE + this.code, { reliable: true });
-      c.on("open", () => { if (!mine()) return; this.ok = true; this.n = 0; this.best = 1e9; this.seen = Date.now(); c.send(this.hello()); for (let i = 0; i < 5; i++) setTimeout(() => this.ping(), i * 200); });
-      c.on("data", (m) => {
-        if (!mine() || !m || typeof m !== "object") return; this.seen = Date.now();
-        if (m.t === "pong") { const rt = Date.now() - m.c; if (rt <= this.best + 15) { this.best = Math.min(rt, this.best); this.off = m.s + rt / 2 - Date.now(); } return; }
-        this.onMsg(m);
-      });
-      c.on("close", () => mine() && this.retry("lost"));
+      this.wire(p.connect(PRE + this.code, { reliable: true }), mine);
     });
     p.on("error", (e) => mine() && this.retry(e.type === "peer-unavailable" ? "nogame" : "net"));
   }
@@ -83,20 +98,27 @@ class Link {
     else if (Date.now() - this.started > 14000) this.retry("net");
   }
   send(m) { try { if (this.ok && this.c?.open) { this.c.send(m); return true; } } catch (e) {} return false; }
-  stop() { this.dead = true; clearInterval(this.hb); clearTimeout(this.rt); try { this.peer.destroy(); } catch (e) {} }
+  stop() { this.dead = true; clearInterval(this.hb); clearTimeout(this.rt); try { this.c?.local && this.c.close(); this.peer?.destroy(); } catch (e) {} }
 }
 
 // ---------- the TV: game engine ----------
-const DEF = { teams: false, secs: 10, pts: 100, half: false, neg: true, teamLock: true, early: true, voice: true, read: false, sfx: true, music: true };
+const DEF = { teams: false, secs: 10, pts: 100, half: false, neg: true, teamLock: true, early: true, voice: true, read: false, sfx: true, music: true, ...CFG };
 class Game {
   constructor(old) {
     this.S = old || { code: Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => "ABCDEFGHJKMNPQRSTUVWXYZ"[x % 23]).join(""), key: rid(10), hosted: false, phase: "lobby", players: [], teams: ["Red", "Green"].map((name) => ({ name, adj: 0 })), set: { ...DEF }, q: null, rid: 0, queue: [], out: [], cur: null, used: [], hist: [], last: null };
-    this.S.players.forEach((p) => p.on = false); this.S.set = { ...DEF, ...this.S.set };
+    this.S.players.forEach((p) => p.on = false); this.S.set = { ...DEF, ...this.S.set }; this.initModes(); if (this.S.clip && this.S.phase !== "reveal") this.S.clip.st = "load";
     this.conns = new Map(); this.bank = []; this.net = "wait";
     if (old && ["called", "answering"].includes(this.S.phase) && !this.S.up) { this.S.phase = "answering"; this.S.hold = this.S.hold ?? Math.max(1, (this.S.deadline || 0) - Date.now()); }
   }
   async start() { this.bank = await Bank.get(); if (this.S.q && !this.S.q.live) this.S.q = this.bank.find((q) => q.id === this.S.q.id) || this.S.q; this.listen(); setInterval(() => this.tick(), 60); addEventListener("pagehide", () => { this.persist(); try { this.peer.destroy(); } catch (e) {} }); this.changed(); }
+  localHub() { // host window on this same computer
+    if (!window.BroadcastChannel) return; this.hub?.close(); const bc = this.hub = new BroadcastChannel("jb-" + this.S.code), all = new Map();
+    bc.onmessage = ({ data: d }) => { if (!d?.from) return; let e = all.get(d.from);
+      if (d.hi) { const on = {}; e = { on, c: { local: true, open: true, on: (k, f) => { on[k] = f; }, send: (m) => bc.postMessage({ to: d.from, m }), close: () => { if (!e.c.open) return; e.c.open = false; all.delete(d.from); try { bc.postMessage({ to: d.from, gone: 1 }); } catch (x) {} } } }; all.set(d.from, e); this.accept(e.c); return bc.postMessage({ to: d.from, yo: 1 }); }
+      if (!e) return bc.postMessage({ to: d.from, gone: 1 }); if (d.m?.t === "bye") { e.c.open = false; all.delete(d.from); return e.on.close?.(); } if (d.m) e.on.data?.(d.m); };
+  }
   listen() {
+    this.localHub();
     const p = this.peer = new Peer(PRE + this.S.code, PEER_OPTS);
     p.on("open", () => { this.net = "ok"; this.changed(); });
     p.on("connection", (c) => this.accept(c));
@@ -120,7 +142,7 @@ class Game {
     if (m.t === "hello") {
       if (m.role === "host") {
         if (m.key !== S.key) return c.send({ t: "bad", why: "This host link doesn't match the game on the TV." });
-        who.role = "host"; S.hosted = true; this.overlay = false; this.sendBank(c); return this.changed();
+        who.role = "host"; S.hosted = true; this.overlay = false; this.sendBank(c); this.sendLists(c); return this.changed();
       }
       const tok = String(m.tok || "").slice(0, 40); if (tok.length < 8) return;
       let p = S.players.find((x) => x.tok === tok);
@@ -139,7 +161,7 @@ class Game {
   }
   name(p, n) { n = String(n || "").replace(/\s+/g, " ").trim().slice(0, 14) || "Player"; let k = n, i = 2; while (this.S.players.some((x) => x !== p && x.name.toLowerCase() === k.toLowerCase())) k = n.slice(0, 12) + " " + i++; p.name = k; }
   player(p, m) {
-    const S = this.S;
+    const S = this.S; if (this.modePlayer(p, m)) return;
     if (m.t === "me") {
       if (typeof m.name === "string") this.name(p, m.name);
       if (Number.isInteger(m.av) && m.av >= 0 && m.av < 12 && !S.players.some((x) => x !== p && x.av === m.av)) p.av = m.av;
@@ -152,10 +174,10 @@ class Game {
     // Phones report when the button was pressed on the TV's clock, so slow Wi-Fi doesn't cost anyone the buzz.
     const now = Date.now(), at = clamp(Number(m.at) || now, Math.max(S.openedAt, now - 400), now);
     S.queue.push({ id: p.id, at, ms: at - S.openedAt + (S.openAcc || 0) });
-    if (S.phase === "open" && !this.settle) { this.fx("buzz"); this.settle = setTimeout(() => { this.settle = null; if (S.phase === "open") { S.queue.sort((a, b) => a.at - b.at); this.call(); } }, 180); }
+    if (S.phase === "open" && !this.settle) { this.fx("buzz"); S.q?.type === "song" && this.yt?.stop(); this.settle = setTimeout(() => { this.settle = null; if (S.phase === "open") { S.queue.sort((a, b) => a.at - b.at); this.call(); } }, 180); }
     this.changed();
   }
-  locked(p) { const S = this.S; return S.out.includes(p.id) || (S.set.teams && S.set.teamLock && S.out.some((id) => this.P(id)?.team === p.team)); }
+  locked(p) { const S = this.S; return (S.only && !S.only.includes(p.id)) || S.out.includes(p.id) || (S.set.teams && S.set.teamLock && S.out.some((id) => this.P(id)?.team === p.team)); }
   nextUp() { return this.S.queue.find((x) => { const p = this.P(x.id); return p && !this.locked(p); }); }
   call() { // the first eligible person in line is up
     const S = this.S, n = this.nextUp(); if (!n) return;
@@ -165,24 +187,25 @@ class Game {
   }
   open(fresh) {
     const S = this.S; clearTimeout(this.settle); this.settle = null; if (fresh) { S.out = []; S.openAcc = 0; }
-    S.rid++; S.queue = []; S.cur = null; S.phase = "open"; S.openedAt = Date.now(); this.fx("open"); this.changed();
+    S.rid++; S.queue = []; S.cur = null; S.phase = "open"; S.openedAt = Date.now(); if (S.q?.type === "song") { S.clip.votes = []; } else this.fx("open"); this.changed();
   }
   snap() { const S = this.S; S.hist.push({ p: S.players.map((x) => [x.id, x.score]), t: S.teams.map((x) => x.adj) }); if (S.hist.length > 20) S.hist.shift(); }
   add(p, n) { const S = this.S; if (!S.set.neg && n < 0) n = -Math.min(-n, Math.max(0, S.set.teams ? this.tscore(p.team) : p.score)); p.score += n; return n; }
   tscore(i) { return this.S.teams[i].adj + this.S.players.filter((p) => p.team === i).reduce((a, p) => a + p.score, 0); }
   move(p, t) { const T = this.S.teams; if (t === p.team || !T[t]) return; if (T[p.team]) T[p.team].adj += p.score; T[t].adj -= p.score; p.team = t; }
-  play(q) { const S = this.S; clearTimeout(this.settle); this.settle = null; this.say(""); Object.assign(S, { q, phase: "ready", rid: S.rid + 1, queue: [], out: [], cur: null, last: null, openAcc: 0, up: false, hold: null }); if (!q.live && !S.used.includes(q.id)) S.used.push(q.id); if (S.set.read && q.prompt) this.say(q.prompt); this.changed(); }
-  end() { const S = this.S; clearTimeout(this.settle); this.settle = null; S.cur = null; S.queue = []; S.phase = S.q ? "reveal" : "idle"; this.changed(); }
+  play(q) { const S = this.S; clearTimeout(this.settle); this.settle = null; this.say(""); Object.assign(S, { q, only: null, g: null, mode: q.type === "word" ? "assoc" : q.type === "song" ? "song" : "quiz", phase: "ready", rid: S.rid + 1, queue: [], out: [], cur: null, last: null, openAcc: 0, up: false, hold: null }); if (!q.live && !S.used.includes(q.id)) S.used.push(q.id); if (S.set.read && q.prompt && !["word", "song"].includes(q.type)) this.say(q.prompt); this.changed(); }
+  end() { const S = this.S; if (S.phase === "typing") S.last = null; clearTimeout(this.settle); this.settle = null; S.cur = null; S.queue = []; S.phase = S.q ? "reveal" : "idle"; this.changed(); }
   sendBank(c) { const m = { t: "bank", list: this.bank.map(({ img, ...q }) => ({ ...q, pic: !!img })) }; if (c) return c.send(m); for (const [k, w] of this.conns) if (w.role === "host") k.send(m); }
   async saveBank() { this.sendBank(); if (!await Bank.set(this.bank)) this.tell("The TV couldn't save the questions. They last until the TV page closes."); }
   tell(msg) { for (const [k, w] of this.conns) if (w.role === "host") k.send({ t: "note", msg }); }
   host(c, m) {
     const S = this.S, cur = this.P(S.cur), a = m.a;
-    if (m.t !== "do") return;
+    if (m.t !== "do" || this.modeHost(a, m)) return;
+    if (["play", "live"].includes(a) && LIVE.includes(S.phase)) return;
     if (a === "play") { const q = this.bank.find((x) => x.id === m.id); if (q) this.play(q); }
     else if (a === "live") { const q = { id: rid(), live: true, type: "live", prompt: String(m.prompt || "").trim().slice(0, 300), answer: "", pts: int(m.pts, S.set.pts, 0, 1e5), secs: int(m.secs, S.set.secs, 3, 600), img: "" }; this.play(q); if (m.now) this.open(true); }
     else if (a === "open" && S.phase === "ready") this.open(true);
-    else if (a === "cancel" && S.phase === "ready") { S.used = S.used.filter((x) => x !== S.q?.id); S.q = null; S.phase = "idle"; this.changed(); }
+    else if (a === "cancel" && S.phase === "ready") { if (S.only) S.only.forEach((id) => { const t = this.P(id)?.team; if (t !== undefined) S.rep[t] = Math.max(0, S.rep[t] - 1); }); S.only = null; S.used = S.used.filter((x) => x !== S.q?.id); S.q = null; S.phase = "idle"; this.changed(); }
     else if (a === "judge" && cur && ["called", "answering"].includes(S.phase)) {
       const v = int(m.v, S.q?.pts || 0, 0, 1e5); this.snap(); this.say("");
       if (m.r === "yes") { S.last = { id: cur.id, d: this.add(cur, v), ok: true }; this.fx("yes"); S.cur = null; S.queue = []; S.phase = "reveal"; }
@@ -191,19 +214,19 @@ class Game {
     }
     else if (a === "next" && S.phase === "decide" && this.nextUp()) this.call();
     else if (a === "reopen" && S.phase === "decide" && this.anyLeft()) this.open(false);
-    else if (a === "end" && ["open", "decide", "called", "answering"].includes(S.phase)) this.end();
+    else if (a === "end" && ["open", "decide", "called", "answering", "typing"].includes(S.phase)) this.end();
     else if (a === "pause" && S.phase === "answering" && !S.up) { if (S.hold == null) S.hold = Math.max(1, S.deadline - Date.now()); else { S.deadline = Date.now() + S.hold; S.hold = null; } this.changed(); }
     else if (a === "more" && S.phase === "answering") { if (S.up) { S.up = false; S.hold = null; S.deadline = Date.now() + 5000; S.total = 5000; } else if (S.hold != null) S.hold += 5000; else S.deadline += 5000; this.changed(); }
     else if (a === "undo" && S.hist.length) { const h = S.hist.pop(); h.p.forEach(([id, s]) => { const p = this.P(id); if (p) p.score = s; }); h.t.forEach((v, i) => { if (S.teams[i]) S.teams[i].adj = v; }); S.last = null; this.changed(); }
     else if (a === "score") { const p = this.P(m.id); if (p) { this.snap(); p.score += int(m.v, 0, -1e5, 1e5); this.changed(); } }
     else if (a === "tscore" && S.teams[m.i]) { this.snap(); S.teams[m.i].adj += int(m.v, 0, -1e5, 1e5); this.changed(); }
     else if (a === "team") { const p = this.P(m.id); if (p) { S.hist = []; this.move(p, m.i); this.changed(); } }
-    else if (a === "kick") { const p = this.P(m.id); if (!p) return; if (p.id === S.cur) this.end(); for (const [k, w] of [...this.conns]) if (w.id === p.id) { k.send({ t: "bad", why: "The host removed you from the game." }); w.id = null; setTimeout(w.bye, 300); } S.hist = []; if (S.teams[p.team]) S.teams[p.team].adj += p.score; S.players = S.players.filter((x) => x !== p); S.queue = S.queue.filter((x) => x.id !== p.id); S.out = S.out.filter((x) => x !== p.id); this.changed(); }
-    else if (a === "set" && m.k in DEF) { const d = DEF[m.k]; S.set[m.k] = typeof d === "boolean" ? !!m.v : m.k === "secs" ? int(m.v, d, 3, 600) : int(m.v, d, 0, 1e5); this.changed(); }
+    else if (a === "kick") { const p = this.P(m.id); if (!p) return; if (p.id === S.cur) this.end(); for (const [k, w] of [...this.conns]) if (w.id === p.id) { k.send({ t: "bad", why: "The host removed you from the game." }); w.id = null; setTimeout(w.bye, 300); } S.hist = []; if (S.teams[p.team]) S.teams[p.team].adj += p.score; S.players = S.players.filter((x) => x !== p); S.queue = S.queue.filter((x) => x.id !== p.id); S.out = S.out.filter((x) => x !== p.id); S.pairs = S.pairs.filter((x) => !x.includes(p.id)); if (S.only) S.only = S.only.filter((x) => x !== p.id); if (S.g?.pid === p.id) { S.phase = "idle"; S.g = null; } this.changed(); }
+    else if (a === "set" && m.k in DEF) { const d = DEF[m.k]; S.set[m.k] = typeof d === "boolean" ? !!m.v : OPTS[m.k] ? (OPTS[m.k].includes(m.v) ? m.v : d) : int(m.v, d, ...(LIM[m.k] || [0, 1e5])); if ((m.k === "assocStyle" || m.k === "songStyle") && m.v === "teams") S.set.teams = true; if (m.k === "level") S.nx.words = null; this.changed(); }
     else if (a === "tname" && S.teams[m.i]) { S.teams[m.i].name = String(m.v || "").trim().slice(0, 14) || S.teams[m.i].name; this.changed(); }
     else if (a === "tcount") { const n = int(m.v, 2, 2, 4); S.hist = []; while (S.teams.length < n) S.teams.push({ name: ["Red", "Green", "Gold", "Blue"][S.teams.length], adj: 0 }); S.players.forEach((p) => { if (p.team >= n) { p.team = S.players.filter((x) => x.team === 0).length <= S.players.filter((x) => x.team === 1).length ? 0 : 1; S.teams[p.team].adj -= 0; } }); S.teams.length = n; this.changed(); }
-    else if (a === "lobby" || a === "final" || a === "idle") { if (["called", "answering", "open"].includes(S.phase)) return; S.phase = a; S.q = null; S.last = null; if (a === "final") this.fx("win"); this.changed(); }
-    else if (a === "reset") { S.players.forEach((p) => p.score = 0); S.teams.forEach((t) => t.adj = 0); Object.assign(S, { hist: [], used: [], q: null, last: null, cur: null, queue: [], out: [], phase: "lobby" }); this.changed(); }
+    else if (a === "lobby" || a === "final" || a === "idle") { if (LIVE.includes(S.phase)) return; S.phase = a; S.only = null; S.g = null; S.q = null; S.last = null; if (a === "final") this.fx("win"); this.changed(); }
+    else if (a === "reset") { S.players.forEach((p) => p.score = 0); S.teams.forEach((t) => t.adj = 0); Object.assign(S, { hist: [], used: [], usedx: [], sat: [], rep: [0, 0, 0, 0], only: null, g: null, mode: "quiz", q: null, last: null, cur: null, queue: [], out: [], phase: "lobby" }); this.changed(); }
     else if (a === "addq") { const q = cleanQ(m.q); if (!q) return; const i = this.bank.findIndex((x) => x.id === q.id); if (i < 0) this.bank.push(q); else { if (m.keepPic) { q.img = this.bank[i].img; } this.bank[i] = q; } this.saveBank(); }
     else if (a === "delq") { this.bank = this.bank.filter((x) => x.id !== m.id); this.saveBank(); }
     else if (a === "bankall" && Array.isArray(m.list)) { this.up = m.i === 0 ? [] : this.up || []; m.list.map(cleanQ).forEach((q) => q && this.up.push(q)); if (m.last && this.up.length) { this.bank = this.up; this.up = null; S.used = []; this.saveBank(); this.tell(`The TV now has ${this.bank.length} questions.`); this.changed(); } }
@@ -217,19 +240,21 @@ class Game {
       if (left <= 0) { S.up = true; this.fx("up"); this.changed(); } else if (left !== this.lastTick) { this.lastTick = left; this.fx("tick", left <= 3); }
     }
     if (!this.sweep || now - this.sweep > 2000) { this.sweep = now; for (const w of [...this.conns.values()]) if (now - w.seen > 12000) w.bye(); }
-    this.onTick?.();
+    this.modeTick(now); this.onTick?.();
   }
   fx(k, x) { if (this.S.set.sfx) Sfx[k]?.(x); }
   say(t) { try { speechSynthesis.cancel(); if (t && this.S.set.voice) { const u = new SpeechSynthesisUtterance(t); u.rate = 1; u.pitch = 1.05; speechSynthesis.speak(u); } } catch (e) {} }
   view(role) {
     const S = this.S, host = role === "host", show = host || S.phase === "reveal";
-    return { t: "s", code: S.code, phase: S.phase, rid: S.rid, cur: S.cur, ms: S.ms, up: S.up, hold: S.hold ?? null, deadline: S.deadline || 0, total: S.total || 0, callEnd: S.callEnd || 0, last: S.last, out: S.out, queue: S.queue.map((x) => ({ id: x.id, ms: x.ms })),
+    return { ...this.modeView(role), t: "s", code: S.code, phase: S.phase, rid: S.rid, cur: S.cur, ms: S.ms, up: S.up, hold: S.hold ?? null, deadline: S.deadline || 0, total: S.total || 0, callEnd: S.callEnd || 0, last: S.last, out: S.out, queue: S.queue.map((x) => ({ id: x.id, ms: x.ms })),
       teams: S.teams.map((t, i) => ({ name: t.name, score: this.tscore(i) })), set: S.set, players: S.players.map((p) => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, on: p.on, lock: this.locked(p) })),
-      q: S.q && { id: S.q.id, type: S.q.type, prompt: S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
+      q: S.q && { id: S.q.id, type: S.q.type, prompt: S.q.type === "word" && S.phase === "ready" && role === "player" ? "" : S.q.prompt, pts: S.q.pts, secs: S.q.secs, answer: show ? S.q.answer : "" }, ...(host ? { used: S.used, undo: S.hist.length, next: this.nextUp()?.id || null, left: this.anyLeft() } : {}) };
   }
-  changed() { if (this.pend) return; this.pend = true; queueMicrotask(() => { this.pend = false; const h = this.view("host"), p = this.view("player"); for (const [c, w] of this.conns) { if (!w.role || !c.open) continue; try { c.send(w.role === "host" ? h : { ...p, you: w.id }); } catch (e) {} } this.persist(); this.onChange?.(); }); }
+  changed() { if (this.pend) return; this.pend = true; queueMicrotask(() => { this.pend = false; const h = this.view("host"), p = this.view("player"); for (const [c, w] of this.conns) { if (!w.role || !c.open) continue; try { c.send(w.role === "host" ? h : { ...p, you: w.id, mine: this.mine(w.id) }); } catch (e) {} } this.persist(); this.onChange?.(); }); }
   persist() { const { q, ...r } = this.S; save("jb-game", { ...r, q: q && { ...q, img: "" }, savedAt: Date.now() }); }
 }
+
+Object.assign(Game.prototype, ModeEngine);
 
 // ---------- TV screens ----------
 const scoreOf = (V, p) => V.set.teams ? V.teams[p.team].score : p.score;
@@ -242,48 +267,50 @@ function startTV(old) {
   app.innerHTML = `<canvas id="scene" aria-hidden="true"></canvas><div class="lights" aria-hidden="true">${"<i></i>".repeat(40)}</div>
     <header id="top"></header><main id="stage"></main><section id="wall" aria-label="Contestants"></section><div id="over"></div>`;
   scene($("#scene"));
-  const G = window.game = new Game(old), S = () => G.S; let picURL = "", pic = null, music = false;
+  document.body.dataset.phase = ""; const G = window.game = new Game(old), S = () => G.S; let picURL = "", pic = null; Yt.init(G); G.yt = Yt;
   G.onPoke = (id) => { const e = $(`[data-p="${id}"]`); if (e) { e.classList.remove("poke"); void e.offsetWidth; e.classList.add("poke"); } };
   G.onChange = () => {
     const V = G.view("tv"), s = S(), lob = s.phase === "lobby", cur = G.P(s.cur), joinURL = linkTo("j=" + s.code);
     document.body.dataset.phase = s.phase;
-    const wantMusic = lob && s.set.music && s.set.sfx; if (wantMusic !== music) { music = wantMusic; Sfx.lobby(music); }
+    document.body.dataset.kind = s.q?.type || ""; Band.setVol(s.set.vol / 10); Band.play(tuneFor(s));
     put($("#top"), `<b class="logo">Jingle Buzz</b>${G.net !== "ok" ? `<span class="warn">${G.net === "wait" ? "Connecting to the matchmaking server" : "Can't reach the matchmaking server. Trying again"}</span>` : ""}
-      <span class="join">${lob ? "" : `Join at <b>${esc(shortURL())}</b> with code <b class="code">${s.code}</b>`}</span><button class="mini" data-a="host">Host code</button><button class="mini" data-a="full">Full screen</button>`);
+      <span class="join">${lob ? "" : `Join at <b>${esc(shortURL())}</b> with code <b class="code">${s.code}</b>`}</span><button class="mini" data-a="win">Host window</button><button class="mini" data-a="host">Host code</button><button class="mini" data-a="full">Full screen</button>`);
     let h = "";
     const q = s.q, qhtml = (small) => q ? `<div class="q ${small ? "small" : ""} ${q.img ? "haspic" : ""}">${q.img ? `<canvas id="pic"></canvas>` : ""}<div><p class="kind">${TYPES[q.type]}<b>${q.pts} points</b></p>${q.prompt ? `<h1 class="${q.prompt.length > 90 ? "long" : ""}">${esc(q.prompt)}</h1>` : `<h1>Listen to the host</h1>`}</div></div>` : "";
-    if (lob) {
+    const mh = modeTV(G, V);
+    if (mh !== null) h = mh;
+    else if (lob) {
       h = !s.hosted
-        ? `<div class="lob"><div>${qr(linkTo(`h=${s.code}.${s.key}`))}</div><div><h1>Host, scan this first</h1><p>Your phone becomes the remote. You'll see the answers, judge each player and hand out points. The player code appears here once you're connected.</p><p class="fine">Turn the TV's sound on so everyone hears names called out.</p>${fileWarn()}</div></div>`
+        ? `<div class="lob"><div>${qr(linkTo(`h=${s.code}.${s.key}`))}</div><div><h1>Host, scan this first</h1><p>Your phone becomes the remote. You'll see the answers, judge each player and hand out points. The player code appears here once you're connected.</p><p><button class="btn gold" data-a="win">Or host from this computer</button></p><p class="fine">Turn the TV's sound on so everyone hears names called out.</p>${fileWarn()}</div></div>`
         : `<div class="lob"><div>${qr(joinURL)}</div><div><h1>Scan to play</h1><p>Or go to <b>${esc(shortURL())}</b> and enter</p><p class="bigcode">${s.code}</p><p class="fine">Tap your buzzer to test it. Your character will jump.</p>${fileWarn()}</div></div>`;
     } else if (s.phase === "idle") h = `<div class="mid"><h1>Get ready</h1><p>The next round is coming up</p></div>`;
     else if (s.phase === "ready") h = `${qhtml()}<p class="status wait">Hold your buzzers</p>`;
     else if (s.phase === "open") h = `${qhtml()}<p class="status go">Buzz now</p>`;
-    else if (s.phase === "called" && cur) h = `<div class="call"><div class="burst"></div>${ava(cur.av, "huge")}<h1 style="${fit(cur.name, 88, 13)}">${esc(cur.name)}</h1><p>${s.set.teams ? `Team ${esc(s.teams[cur.team].name)}, b` : "B"}uzzed in at ${(Math.max(0, s.ms) / 1000).toFixed(2)} seconds</p></div>`;
+    else if (s.phase === "called" && cur) h = `<div class="call"><div class="burst"></div>${ava(cur.av, "huge")}<h1 style="${fit(cur.name, 88, 13)}">${esc(cur.name)}</h1><p>${s.ms == null ? "Your turn" : `${s.set.teams ? `Team ${esc(s.teams[cur.team].name)}, b` : "B"}uzzed in at ${(Math.max(0, s.ms) / 1000).toFixed(2)} seconds`}</p></div>`;
     else if (s.phase === "answering" && cur) h = `<div class="ans"><div class="who">${ava(cur.av, "big")}<h1 style="${fit(cur.name, 46, 6)}">${esc(cur.name)}</h1></div><div class="clock ${s.up ? "up" : ""}"><b data-clock>${s.up ? "0" : ""}</b><span>${s.up ? "Time's up" : s.hold != null ? "Paused" : "seconds"}</span></div><div class="bar"><i data-bar></i></div>${qhtml(true)}</div>`;
     else if (s.phase === "decide" || s.phase === "reveal") {
       const l = s.last, p = l && G.P(l.id);
       h = `<div class="res">${p ? `<p class="delta ${l.ok ? "yes" : "no"}">${ava(p.av, "big")}<span>${esc(p.name)}</span><b>${l.d ? signed(l.d) : l.ok ? "Correct" : "No points lost"}</b></p>` : ""}
-        ${s.phase === "reveal" ? (q?.answer ? `<p class="kind">${q.type === "challenge" ? "Challenge" : "The answer"}</p><h1 class="answer ${q.answer.length > 40 ? "long" : ""}">${esc(q.type === "challenge" ? q.prompt : q.answer)}</h1>${q.img ? `<canvas id="pic"></canvas>` : ""}` : `<h1 class="answer">${l?.ok ? "Nailed it" : "Round over"}</h1>`) : qhtml(true)}</div>`;
+        ${s.phase === "reveal" ? (q?.answer ? `<p class="kind">${q.type === "challenge" ? "Challenge" : q.type === "word" ? `${esc(q.prompt)}: one that works` : "The answer"}</p><h1 class="answer ${q.answer.length > 40 ? "long" : ""}">${esc(q.type === "challenge" ? q.prompt : q.answer)}</h1>${q.img ? `<canvas id="pic"></canvas>` : ""}` : `<h1 class="answer">${l?.ok ? "Nailed it" : "Round over"}</h1>`) : qhtml(true)}</div>`;
     } else if (s.phase === "final") {
       const rows = (V.set.teams ? V.teams.map((t, i) => ({ name: t.name, score: t.score, i, team: true })) : V.players.slice()).sort((a, b) => b.score - a.score), top = rows[0], tie = rows.filter((r) => top && r.score === top.score);
       h = top ? `<div class="fin"><p class="kind">${tie.length > 1 ? "It's a tie" : "Winner"}</p><div class="tops">${tie.slice(0, 4).map((t) => `<div>${t.team ? `<span class="flag" style="background:${TEAMC[t.i]}"></span>` : ava(t.av, "huge")}<h1 style="${fit(t.name, 84 / Math.min(4, tie.length), 9)}">${esc(t.name)}</h1></div>`).join("")}</div><p class="bigcode">${num(top.score)}</p></div>` : `<div class="mid"><h1>Thanks for playing</h1></div>`;
     }
     if (put($("#stage"), h)) { pic = $("#pic"); if (pic) { const u = img(q?.img); if (u !== picURL || !pic._i) { picURL = u; const i = new Image(); i.onload = () => { if (pic) pic._i = i; }; i.src = u; pic._l = 0; } } }
     // contestants
-    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal"].includes(s.phase) && G.locked(p);
-      return `<div class="p ${p.id === s.cur && s.phase !== "decide" ? "cur" : ""} ${p.on ? "" : "off"} ${lk ? "lk" : ""}" data-p="${p.id}" ${s.set.teams ? `style="--team:${TEAMC[p.team]}"` : ""}>${ava(p.av)}<b class="${p.name.length > 9 ? "ln" : ""}">${esc(p.name)}</b><em class="${(p.score) < 0 ? "neg" : ""}">${num(p.score)}</em>${!p.on ? `<i class="tag">offline</i>` : lk ? `<i class="tag">out</i>` : n >= 0 && s.phase !== "open" ? `<i class="tag inl">${["Next", "2nd", "3rd"][n] || n + 1 + "th"} in line</i>` : ""}</div>`; };
+    const card = (p) => { const n = s.queue.findIndex((x) => x.id === p.id), lk = !["lobby", "final", "idle", "reveal", "typing", "seat", "write", "review"].includes(s.phase) && G.locked(p), hot = p.id === s.cur && s.phase !== "decide" || (s.phase === "seat" && s.g?.pid === p.id);
+      return `<div class="p ${hot ? "cur" : ""} ${p.on ? "" : "off"} ${lk ? "lk" : ""}" data-p="${p.id}" ${s.set.teams ? `style="--team:${TEAMC[p.team]}"` : ""}>${ava(p.av)}<b class="${p.name.length > 9 ? "ln" : ""}">${esc(p.name)}</b><em class="${(p.score) < 0 ? "neg" : ""}">${num(p.score)}</em>${!p.on ? `<i class="tag">offline</i>` : lk && (!s.only || s.out.includes(p.id)) ? `<i class="tag">out</i>` : n >= 0 && s.phase !== "open" ? `<i class="tag inl">${["Next", "2nd", "3rd"][n] || n + 1 + "th"} in line</i>` : ""}</div>`; };
     const N = s.players.length, cols = N <= 8 ? Math.max(N, 4) : Math.ceil(N / 2);
     let w = "";
     if (s.set.teams) w = `<div class="teams" style="--n:${s.teams.length}">${s.teams.map((t, i) => { const m = s.players.filter((p) => p.team === i); return `<div class="team" style="--team:${TEAMC[i]}"><h2>${esc(t.name)}<b>${num(G.tscore(i))}</b></h2><div class="grid" style="--c:${Math.max(2, Math.min(4, m.length))}">${m.map(card).join("")}</div></div>`; }).join("")}</div>`;
     else if (N) w = `<div class="grid" style="--c:${cols}">${s.players.map(card).join("")}</div>`;
     else w = lob && s.hosted ? `<p class="empty">Waiting for the first contestant</p>` : "";
-    put($("#wall"), w); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
+    put($("#wall"), w); Yt.sync(s); $("#wall").classList.toggle("two", N > 8 && !s.set.teams);
     put($("#over"), (G.overlay ? `<div class="ov"><div>${qr(linkTo(`h=${s.code}.${s.key}`))}<h2>Host remote</h2><p>Scan this only if you're the host.</p><button class="btn" data-a="host">Hide</button></div></div>` : "") + (Sfx.ac && Sfx.ac.state !== "running" ? `<button class="snd btn" data-a="snd">Tap for sound</button>` : ""));
   };
   const fileWarn = () => location.protocol === "file:" ? `<p class="warn">Phones can't open this copy. Put it online first, then start the game there.</p>` : "";
   G.onTick = () => {
-    const s = S();
+    const s = S(); modeTVTick(G);
     if (s.phase === "answering") { const left = s.up ? 0 : s.hold ?? Math.max(0, s.deadline - Date.now()), c = $("[data-clock]"), b = $("[data-bar]"); if (c) { const t = String(Math.ceil(left / 1000)); if (c.textContent !== t) c.textContent = t; c.parentNode.classList.toggle("hot", !s.up && left <= 3000); } if (b) b.style.width = clamp(left / (s.total || 1) * 100, 0, 100) + "%"; }
     if (pic?._i && s.q) { // sharpening pictures: big blocks that get finer while buzzers are open
       const i = pic._i, open = (s.openAcc || 0) + (s.phase === "open" ? Date.now() - s.openedAt : 0), full = !s.q.sharpen || s.phase === "reveal";
@@ -293,9 +320,9 @@ function startTV(old) {
       const t = document.createElement("canvas"); t.width = lv; t.height = Math.max(1, Math.round(lv * H / W)); const y = t.getContext("2d"); y.imageSmoothingQuality = "high"; y.drawImage(i, 0, 0, t.width, t.height); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W, H);
     }
   };
-  const act = (a) => { Sfx.wake(); if (a === "host") { G.overlay = !G.overlay; } if (a === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => G.changed(), 80); };
+  const act = (a) => { Sfx.wake(); if (a === "win") { const w = open(linkTo(`h=${G.S.code}.${G.S.key}`), "jbhost", "popup,width=1120,height=860"); if (!w) { G.overlay = true; } else w.focus(); } if (a === "host") { G.overlay = !G.overlay; } if (a === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => G.changed(), 80); };
   app.onclick = (e) => { const b = e.target.closest("[data-a]"); act(b?.dataset.a); };
-  document.onkeydown = (e) => { if (e.key === "h") act("host"); if (e.key === "f") act("full"); };
+  document.onkeydown = (e) => { if (e.key === "h") act("host"); if (e.key === "f") act("full"); if (e.key === "c") act("win"); };
   G.start();
 }
 
@@ -319,7 +346,7 @@ function scene(c) {
 
 // ---------- player phone ----------
 function startPlayer(code) {
-  document.body.className = "ph"; let V = null, L = null, status = "", edit = false, frozen = 0, pressed = -1;
+  document.body.className = "ph"; let formKey = "", V = null, L = null, status = "", edit = false, frozen = 0, pressed = -1;
   let tok = load("jb-tok", null); if (!tok) { tok = rid(20); save("jb-tok", tok); }
   let name = load("jb-name", "");
   const joinForm = (msg) => { put(app, `<form class="card joinf" id="jf"><b class="logo">Jingle Buzz</b>${msg ? `<p class="warn" role="alert">${esc(msg)}</p>` : ""}<label for="jc">Game code</label><input id="jc" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}" placeholder="From the TV"><label for="jn">Your name</label><input id="jn" maxlength="14" autocomplete="nickname" value="${esc(name)}" placeholder="What the TV calls out"><button class="btn red">Join the game</button></form>`);
@@ -328,7 +355,7 @@ function startPlayer(code) {
     L = new Link(code, () => ({ t: "hello", role: "player", tok, name }), (m) => { if (m.t === "bad") { L.stop(); return joinForm(m.why); } if (m.t === "s") { if (!V) app.innerHTML = ""; if (V && V.phase !== m.phase && m.cur === m.you && m.phase === "called") navigator.vibrate?.([80, 60, 200]); if (m.phase !== "open") pressed = pressed === m.rid ? pressed : -1; V = m; status = ""; render(); } }, (w) => { if (w === "nogame" && !V) { L.stop(); return joinForm("No game with that code. Check the TV and try again."); } status = w; render(); }); };
   const me = () => V.players.find((p) => p.id === V.you);
   function mode() {
-    const p = me(), n = V.queue.findIndex((x) => x.id === p.id), live = ["open", "called", "answering"].includes(V.phase);
+    const p = me(), mp = modePhone(V, p); if (mp) return mp; const n = V.queue.findIndex((x) => x.id === p.id), live = ["open", "called", "answering"].includes(V.phase);
     if (V.phase === "lobby") return ["test", "Test", "Tap to make your character jump on the TV"];
     if (V.cur === p.id && V.phase !== "decide") return V.up ? ["mine", "Time!", "The host is deciding"] : ["mine", V.phase === "called" ? "You!" : "<span data-clock></span>", V.hold != null ? "Paused" : "You're up. Go!"];
     if (p.lock && !["reveal", "final", "idle", "ready"].includes(V.phase)) return ["lock", "Out", "Locked for this round"];
@@ -345,23 +372,28 @@ function startPlayer(code) {
   function render() {
     if (!V) { if (status) put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p>${status === "join" ? "Joining" : "Still trying to reach the TV. Make sure you're on the same Wi-Fi as the TV"}</p><button class="btn" data-a="back">Back</button></div>`); return; }
     const p = me(); if (!p) return;
-    if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><button id="bz" type="button"><span id="bl"></span></button><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
-    const [k, label, sub] = mode();
+    if (!$("#bz")) { app._h = null; app.innerHTML = `<div class="buzzer"><header id="ph"></header><div id="pa"><button id="bz" type="button"><span id="bl"></span></button><div id="pf" hidden></div></div><div id="bx"></div><p id="bs" role="status"></p><div id="pe"></div></div>`; $("#bz").addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }); $("#bz").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } }); }
+    const [k, label, sub] = mode() || ["wait", "Wait", ""], kind = phoneKind(V), fk = kind + V.rid;
+    $("#bz").hidden = kind !== "bz"; $("#pf").hidden = kind === "bz"; if (kind === "bz") formKey = ""; else { if (formKey !== fk) { formKey = fk; $("#pf").innerHTML = phoneForm(kind, V); $("#pf")._h = null; if (kind === "type" || !V.mine.text) $("#ti").focus({ preventScroll: true }); } put($("#tl"), phoneLog(kind, V)); }
+    put($("#bx"), phoneExtra(V, p));
     put($("#ph"), `<button class="meb" data-a="edit" aria-label="Edit your player">${ava(p.av)}<span><b>${esc(p.name)}</b>${V.set.teams ? `<i style="color:${TEAMC[p.team]}">${esc(V.teams[p.team].name)}</i>` : V.phase === "lobby" ? "<i>Tap to change</i>" : ""}</span></button><span class="sc"><b>${num(scoreOf(V, p))}</b><i>${V.set.teams ? "team points" : "points"}</i></span>`);
-    $("#bz").className = k; put($("#bl"), label); $("#bl").classList.toggle("sm", !/data-clock/.test(label) && label.length > 4); put($("#bs"), status ? "Lost the TV. Reconnecting" : sub); $("#bs").classList.toggle("warn", !!status);
+    $("#bz").className = k; put($("#bl"), label); $("#bl").classList.toggle("sm", !/data-clock/.test(label) && label.length > 4); put($("#bs"), status ? "Lost the TV. Reconnecting" : kind === "bz" ? sub : ""); $("#bs").classList.toggle("warn", !!status);
     const taken = V.players.filter((x) => x !== p).map((x) => x.av);
     const el = document.activeElement?.id === "pn"; if (!el || !edit) put($("#pe"), edit ? `<div class="sheet"><div class="card"><label for="pn">Name</label><input id="pn" maxlength="14" value="${esc(p.name)}"><p class="lab">Character</p><div class="avs">${AVS.map((_, i) => `<button data-a="av" data-i="${i}" class="${i === p.av ? "on" : ""}" ${taken.includes(i) ? "disabled" : ""} aria-label="${AVS[i]}">${ava(i)}</button>`).join("")}</div>${V.set.teams ? `<p class="lab">Team${V.phase === "lobby" ? "" : " (ask the host to move you)"}</p><div class="row">${V.teams.map((t, i) => `<button class="btn ${i === p.team ? "on" : ""}" style="--team:${TEAMC[i]}" data-a="tm" data-i="${i}" ${V.phase === "lobby" ? "" : "disabled"}>${esc(t.name)}</button>`).join("")}</div>` : ""}<button class="btn red" data-a="done">Done</button></div></div>` : "");
   }
+  app.addEventListener("submit", (e) => { if (e.target.id !== "tf") return; e.preventDefault(); const i = $("#ti"), t = i.value.trim(); if (!t || !V) return; if (L.send({ t: V.phase === "typing" ? "guess" : "write", rid: V.rid, text: t })) { navigator.vibrate?.(30); if (V.phase === "typing") { i.value = ""; i.focus(); } else i.blur(); } });
   function press() {
     if (!V) return; const p = me(), b = $("#bz"); b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 110);
     if (V.phase === "lobby") { navigator.vibrate?.(30); return L.send({ t: "poke" }); }
+    if (V.phase === "seat") { if (V.seat.pid === p.id && V.seat.step === "find") { L.send({ t: "buzz", rid: V.rid, at: L.now() }); navigator.vibrate?.(60); } return; }
     if (Date.now() < frozen) return;
+    if (V.phase === "ready" && p.lock) return;
     if (V.phase === "ready" && V.set.early) { frozen = Date.now() + 1000; setTimeout(render, 1020); return render(); }
     if (!["open", "called", "answering"].includes(V.phase) || p.lock || V.cur === p.id || pressed === V.rid) return;
     if (L.send({ t: "buzz", rid: V.rid, at: L.now() })) { pressed = V.rid; navigator.vibrate?.(60); render(); }
   }
   setInterval(() => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }, 100);
-  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
+  app.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, i = +b.dataset.i; if (a === "vote") return void L.send({ t: "vote", rid: V.rid }); if (a === "edit") edit = true; if (a === "av") L.send({ t: "me", av: i }); if (a === "tm") L.send({ t: "me", team: i }); if (a === "done") { name = $("#pn").value.trim() || name; save("jb-name", name); L.send({ t: "me", name }); document.activeElement?.blur(); edit = false; } if (a === "back") { L?.stop(); return joinForm(); } render(); };
   if (code && name && load("jb-in", "") === code) connect(); else joinForm();
   addEventListener("pagehide", () => V && save("jb-in", code));
 }
@@ -387,34 +419,39 @@ function formClick(a, b, redraw) { if (a === "qx") { qf = null; redraw(); return
 
 // ---------- host phone ----------
 function startHost(code, key) {
-  document.body.className = "ph host"; awake(); let V = null, bank = [], tab = "game", status = "join", note = "", val = null, vr = -1, pick = null, confirm = "", draft = {}, bad = "";
-  const L = new Link(code, () => ({ t: "hello", role: "host", key }), (m) => { if (m.t === "bad") { bad = m.why; L.stop(); } if (m.t === "bank") bank = m.list; if (m.t === "note") toast(m.msg); if (m.t === "s") { V = m; status = ""; const k = m.rid + ":" + m.q?.id; if (k !== vr) { vr = k; val = m.q?.pts ?? null; } } render(); }, (w) => { status = w; render(); });
+  document.body.className = "ph host"; awake(); let V = null, bank = [], tab = "game", status = "join", note = "", val = null, vr = -1, pick = null, confirm = "", draft = {}, bad = "", V0 = "", lists = {}, lk = "quiz", pk = null;
+  const L = new Link(code, () => ({ t: "hello", role: "host", key }), (m) => { if (m.t === "bad") { bad = m.why; L.stop(); } if (m.t === "bank") bank = m.list; if (m.t === "lists") lists = m; if (m.t === "note") toast(m.msg); if (m.t === "s") { V = m; status = ""; const k = m.rid + ":" + m.q?.id; if (V0 !== m.phase) { V0 = m.phase; if (tab === "game" && !/INPUT/.test(document.activeElement?.tagName)) setTimeout(() => scrollTo(0, 0)); } if (k !== vr) { vr = k; val = m.q?.pts ?? null; } } render(); }, (w) => { status = w; render(); });
   const toast = (t) => { note = t; clearTimeout(toast.t); toast.t = setTimeout(() => { note = ""; render(); }, 4000); render(); };
   const doit = (a, x = {}) => { if (!L.send({ t: "do", a, ...x })) toast("Not connected to the TV yet."); };
   const P = (id) => V.players.find((p) => p.id === id);
   const step = (k, v, by) => `<div class="step"><button data-a="st" data-k="${k}" data-v="${-by}" aria-label="Less">\u2212</button><b>${v}</b><button data-a="st" data-k="${k}" data-v="${by}" aria-label="More">+</button></div>`;
-  let live = { pts: null, secs: null };
+  let mk = { pts: null, secs: null };
   function gameTab() {
     const q = V.q, cur = P(V.cur), nextQ = bank.find((x) => !V.used.includes(x.id));
     const Q = q ? `<div class="hq"><p class="kind">${TYPES[q.type]}<b>${q.pts} points</b></p><p class="hp">${esc(q.prompt) || "Buzzers only"}</p>${q.answer ? `<p class="ha"><span>${q.type === "challenge" ? "Note" : "Answer"}</span>${esc(q.answer)}</p>` : ""}</div>` : "";
+    const live = hostModeLive(V); if (live !== null) return live;
     const line = V.queue.length ? `<p class="hl">In line: ${V.queue.map((x) => esc(P(x.id)?.name)).join(", ")}</p>` : "";
-    if (V.phase === "ready") return `${Q}<button class="btn go xl" data-a="open">Open buzzers</button><button class="btn" data-a="cancel">Back out</button>`;
-    if (V.phase === "open") return `${Q}<p class="hs">Waiting for a buzz</p><button class="btn" data-a="end">Nobody knows, end round</button>`;
+    if (V.phase === "ready") return `${Q}<button class="btn go xl" data-a="open" data-key=" ">${q.type === "word" ? "Show the word" : "Open buzzers"}${kb("Space")}</button><button class="btn" data-a="cancel">Back out</button>`;
+    if (V.phase === "open") return `${Q}<p class="hs">Waiting for a buzz</p><button class="btn" data-a="end" data-key="e">Nobody ${q?.type === "word" ? "has one" : "knows"}, end round${kb("E")}</button>`;
     if (["called", "answering"].includes(V.phase) && cur) return `<div class="hc ${V.up ? "up" : ""}">${ava(cur.av)}<b>${esc(cur.name)}</b><span class="t">${V.phase === "called" ? "" : V.up ? "Time's up" : "<span data-clock></span>"}</span></div>${Q}${line}
-      <div class="stk"><span>Worth</span>${step("val", val, 50)}</div><button class="btn go xl" data-a="yes">Correct ${signed(val)}</button><button class="btn red xl" data-a="no">Wrong ${signed(-pen())}</button><button class="btn" data-a="nopen">Wrong, lose nothing</button><div class="row">${V.phase === "answering" ? `${V.up ? "" : `<button class="btn" data-a="pause">${V.hold != null ? "Resume" : "Pause"}</button>`}<button class="btn" data-a="more">5 more seconds</button>` : ""}<button class="btn" data-a="end">End round</button></div>`;
-    if (V.phase === "decide") { const n = P(V.next); return `<p class="hs">${esc(P(V.last?.id)?.name || "They")} missed it. What now?</p>${Q}<button class="btn go xl" data-a="next" ${n ? "" : "disabled"}>${n ? "Next in line: " + esc(n.name) : "Nobody else is in line"}</button><button class="btn xl gold" data-a="reopen" ${V.left ? "" : "disabled"}>${V.left ? "Reopen for everyone else" : "Everyone is out"}</button><button class="btn" data-a="end">End round and show the answer</button>`; }
-    const lp = live.pts ?? V.set.pts, ls = live.secs ?? V.set.secs, on = V.players.filter((p) => p.on).length;
+      <div class="stk"><span>Worth</span>${step("val", val, 50)}</div><button class="btn go xl" data-a="yes" data-key="y">Correct ${signed(val)}${kb("Y")}</button><button class="btn red xl" data-a="no" data-key="n">Wrong ${signed(-pen())}${kb("N")}</button><button class="btn" data-a="nopen" data-key="l">Wrong, lose nothing${kb("L")}</button><div class="row">${V.phase === "answering" ? `${V.up ? "" : `<button class="btn" data-a="pause" data-key="p">${V.hold != null ? "Resume" : "Pause"}${kb("P")}</button>`}<button class="btn" data-a="more" data-key="m">5 more seconds${kb("M")}</button>` : ""}<button class="btn" data-a="end">End round</button></div>`;
+    if (V.phase === "decide") { const n = P(V.next); return `<p class="hs">${esc(P(V.last?.id)?.name || "They")} missed it. What now?</p>${Q}${n ? `<button class="btn go xl" data-a="next" data-key=" ">Next in line: ${esc(n.name)}${kb("Space")}</button>` : ""}${V.only ? V.only.filter((id) => id !== V.next && P(id) && !P(id).lock).map((id, i) => `<button class="btn go xl" data-a="give" data-id="${id}" ${!n && !i ? 'data-key=" "' : ""}>Give it to ${esc(P(id).name)}${!n && !i ? kb("Space") : ""}</button>`).join("") : ""}<button class="btn xl gold" data-a="reopen" data-key="r" ${V.left ? "" : "disabled"}>${V.left ? "Reopen for everyone else" : "Everyone is out"}${kb("R")}</button>${V.clip ? `<button class="btn" data-a="clip" data-key="c">Play the clip again${kb("C")}</button>` : ""}<button class="btn" data-a="end" data-key="e">End round and show the answer${kb("E")}</button>`; }
+    const lp = mk.pts ?? V.set.pts, ls = mk.secs ?? V.set.secs, on = V.players.filter((p) => p.on).length;
     return `${V.phase === "lobby" ? `<p class="hs">${on ? `${on} ${on === 1 ? "player is" : "players are"} in` : "The player code is on the TV"}</p>` : V.phase === "reveal" ? Q : ""}
-      ${nextQ ? `<button class="btn go xl" data-a="play" data-id="${nextQ.id}">Next question</button><p class="fine">${TYPES[nextQ.type]}, ${nextQ.pts} points: ${esc(nextQ.prompt)}</p>` : `<p class="hs">${bank.length ? "You've used every question" : "No questions loaded"}</p>`}
-      <div class="box"><h2>Make one up</h2><input id="lq" maxlength="300" placeholder="Text for the TV (optional)" value="${esc(draft.lq || "")}" aria-label="Text for the TV"><div class="row two"><div><span class="lab">Points</span>${step("lp", lp, 50)}</div><div><span class="lab">Seconds</span>${step("ls", ls, 5)}</div></div><div class="row"><button class="btn" data-a="stage">Show it first</button><button class="btn gold" data-a="now">Open buzzers now</button></div></div>
+      <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-a="mode" data-k="${k}" class="${V.mode === k ? "on" : ""}">${v[0]}</button>`).join("")}</div>
+      ${V.mode !== "quiz" ? hostModePanel(V, { step, tog, draft, pk }) : `${nextQ ? `<button class="btn go xl" data-a="play" data-id="${nextQ.id}" data-key=" ">Next question${kb("Space")}</button><p class="fine">${TYPES[nextQ.type]}, ${nextQ.pts} points: ${esc(nextQ.prompt)}</p>` : `<p class="hs">${bank.length ? "You've used every question" : "No questions loaded"}</p>`}
+      <div class="box"><h2>Make one up</h2><input id="lq" maxlength="300" placeholder="Text for the TV (optional)" value="${esc(draft.lq || "")}" aria-label="Text for the TV"><div class="row two"><div><span class="lab">Points</span>${step("lp", lp, 50)}</div><div><span class="lab">Seconds</span>${step("ls", ls, 5)}</div></div><div class="row"><button class="btn" data-a="stage">Show it first</button><button class="btn gold" data-a="now">Open buzzers now</button></div></div>`}
       <div class="row">${V.phase !== "lobby" ? `<button class="btn" data-a="lobby">Show join screen</button>` : ""}${V.phase !== "final" ? `<button class="btn" data-a="final">Show winner</button>` : ""}</div>${V.undo ? `<button class="btn" data-a="undo">Undo last score change</button>` : ""}
       <button class="btn ${confirm === "reset" ? "red" : ""}" data-a="reset">${confirm === "reset" ? "Tap again to erase all scores" : "New game"}</button>`;
   }
+  const tog = (k, l, s) => `<button class="tog ${V.set[k] ? "on" : ""}" data-a="set" data-k="${k}" aria-pressed="${V.set[k]}"><span>${l}${s ? `<small>${s}</small>` : ""}</span><i></i></button>`;
   const pen = () => V.set.half ? Math.round(val / 2) : val;
   function qTab() {
-    return `<div class="row"><button class="btn gold" data-a="newq">Add a question</button><button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
+    const top = `<div class="seg">${[["quiz", "Quiz"], ["words", "Words"], ["songs", "Songs"], ["partner", "Partner"]].map(([k, l]) => `<button data-a="lk" data-k="${k}" class="${lk === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    if (lk !== "quiz") return top + hostLists(lk, lists, { draft });
+    return top + `<div class="row"><button class="btn gold" data-a="newq">Add a question</button><button class="btn" data-a="push">Send this phone's set to the TV</button></div>${confirm === "push" ? `<p class="warn">This replaces the TV's questions. Tap again to send.</p>` : ""}<ul class="list">${bank.map((q) => `<li class="${V.used.includes(q.id) ? "used" : ""}"><button class="lp" data-a="play" data-id="${q.id}" ${busy() ? "disabled" : ""}><span class="kind">${TYPES[q.type]}<b>${q.pts}</b></span>${esc(q.prompt) || "Picture"}${q.answer ? `<i>${esc(q.answer)}</i>` : ""}</button><button class="mini" data-a="editq" data-id="${q.id}">Edit</button><button class="mini" data-a="delq" data-id="${q.id}">${confirm === "d" + q.id ? "Sure?" : "Delete"}</button></li>`).join("")}</ul><p class="fine">Tap a question to put it on the TV. Faded ones have been used.</p>`;
   }
-  const busy = () => ["called", "answering", "open"].includes(V.phase);
+  const busy = () => LIVE.includes(V.phase);
   function pTab() {
     const adj = (a, x) => `<div class="adj">${[-100, -50, -10, 10, 50, 100].map((v) => `<button data-a="${a}" ${x} data-v="${v}">${signed(v)}</button>`).join("")}</div>`;
     return `${V.undo ? `<button class="btn" data-a="undo">Undo last score change</button>` : ""}${V.set.teams ? V.teams.map((t, i) => `<div class="pl" style="--team:${TEAMC[i]}"><div class="pr"><b>${esc(t.name)}</b><em>${num(t.score)}</em></div>${adj("tadj", `data-i="${i}"`)}</div>`).join("") : ""}
@@ -426,19 +463,21 @@ function startHost(code, key) {
     <h2>Scoring</h2>${t("half", "Wrong answers cost half")}${t("neg", "Scores can go below zero")}
     <h2>Made-up rounds</h2><div class="stk"><span>Seconds</span>${step("secs", V.set.secs, 5)}</div><div class="stk"><span>Points</span>${step("pts", V.set.pts, 50)}</div>
     <h2>Buzzers</h2>${t("early", "Freeze early buzzers", "Tapping before buzzers open costs one second")}
-    <h2>TV sound</h2>${t("voice", "Say names out loud")}${t("read", "Read questions out loud")}${t("sfx", "Sound effects")}${t("music", "Lobby music")}`;
+    <h2>TV sound</h2>${t("voice", "Say names out loud")}${t("read", "Read questions out loud")}${t("sfx", "Sound effects")}${t("music", "8-bit music", "Plays in the menu and quiet moments, and stops for songs")}<div class="stk"><span>Music volume</span>${step("vol", V.set.vol, 1)}</div>`;
   }
   function render() {
     if (bad) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p class="warn">${esc(bad)}</p><p>Press H on the TV's keyboard, or its Host code button, and scan the new code.</p></div>`);
     if (!V) return put(app, `<div class="card"><b class="logo">Jingle Buzz</b><p>${status === "join" ? "Connecting to the TV" : "Still trying to reach the TV. Use the same Wi-Fi as the TV and keep its page open."}</p></div>`);
     if (qf && $("#qform") && !render.f) { return; }
     const ae = document.activeElement, id = ae?.id, sel = ae?.selectionStart, typing = ae && /INPUT|TEXTAREA/.test(ae.tagName);
-    const y = scrollY, h = `<header class="ht"><span>Host remote<b>${V.code}</b></span>${status ? `<span class="warn">Reconnecting</span>` : ""}</header><main class="hm">${tab === "game" ? gameTab() : tab === "q" ? qTab() : tab === "p" ? pTab() : sTab()}</main>${note ? `<p class="toast" role="status">${esc(note)}</p>` : ""}<nav class="hn">${[["game", "Game"], ["q", "Questions"], ["p", "Players"], ["s", "Settings"]].map(([k, l]) => `<button data-a="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>${qf ? qForm() : ""}`;
-    if (put(app, h)) { scrollTo(0, y); if (typing && id) { const n = document.getElementById(id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(sel, sel); } catch (e) {} } } }
+    const y = scrollY, h = `<header class="ht"><span>Host remote<b>${V.code}</b></span>${status ? `<span class="warn">Reconnecting</span>` : ""}</header><main class="hm">${tab === "game" ? `<div class="gm">${gameTab()}</div>${innerWidth >= 900 ? `<aside>${pTab()}</aside>` : ""}` : tab === "q" ? qTab() : tab === "p" ? pTab() : sTab()}</main>${note ? `<p class="toast" role="status">${esc(note)}</p>` : ""}<nav class="hn">${[["game", "Game"], ["q", "Lists"], ["p", "Players"], ["s", "Settings"]].map(([k, l]) => `<button data-a="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>${qf ? qForm() : ""}`;
+    const od = [...document.querySelectorAll("details")].map((d) => d.open); if (put(app, h)) { document.querySelectorAll("details").forEach((d, i) => { if (od[i]) d.open = true; }); scrollTo(0, y); if (typing && id) { const n = document.getElementById(id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(sel, sel); } catch (e) {} } } }
     tickClock();
   }
   const redraw = () => { render.f = true; render(); render.f = false; };
-  const tickClock = () => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }; setInterval(tickClock, 100);
+  const tickClock = () => { const c = $("[data-clock]"); if (c && V) { const t = String(Math.ceil((V.hold ?? Math.max(0, V.deadline - L.now())) / 1000)); if (c.textContent !== t) c.textContent = t; } }; setInterval(() => { tickClock(); const c = $("[data-hclock]"), e = V?.seat?.end || V?.part?.end; if (c && e) { const t = Math.max(0, Math.ceil((e - L.now()) / 1000)) + " seconds"; if (c.textContent !== t) c.textContent = t; } }, 100);
+  addEventListener("resize", () => V && render());
+  addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || qf || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; const b = [...document.querySelectorAll("[data-key]")].find((x) => x.dataset.key === e.key.toLowerCase() && !x.disabled); if (b) { e.preventDefault(); b.click(); } });
   const ask = (k) => { if (confirm === k) { confirm = ""; return true; } confirm = k; setTimeout(() => { if (confirm === k) { confirm = ""; render(); } }, 3000); render(); return false; };
   app.addEventListener("input", (e) => { if (e.target.id && !e.target.closest("#qform")) draft[e.target.id] = e.target.value; });
   app.addEventListener("change", (e) => { const m = /^tn(\d)$/.exec(e.target.id); if (m) { doit("tname", { i: +m[1], v: e.target.value }); delete draft[e.target.id]; } });
@@ -446,11 +485,24 @@ function startHost(code, key) {
   app.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-a]"); if (!b || !V) return; const { a, k, id } = b.dataset, v = +b.dataset.v, i = +b.dataset.i;
     if (formClick(a, b, redraw)) return;
+    const val1 = (x) => document.getElementById(x)?.value || "";
     if (a === "tab") { tab = k; scrollTo(0, 0); }
+    else if (a === "lk") { lk = k; ["l1", "l2", "l3"].forEach((x) => delete draft[x]); }
+    else if (a === "opt") doit("set", { k, v: k === "level" ? +b.dataset.v : b.dataset.v });
+    else if (a === "mode" || a === "reroll") doit(a, { k });
+    else if (["word", "song", "seat", "give", "ldel"].includes(a)) { doit(a, { id }); if (a !== "ldel") tab = "game"; }
+    else if (a === "ask") { if (id && !V.pairs.length) { toast("Pair people up first, in the Game tab."); doit("mode", { k: "partner" }); } else doit("ask", { id }); tab = "game"; }
+    else if (a === "askown") { const q = val1("pq").trim(); if (!q) return; doit("ask", { q }); draft.pq = ""; }
+    else if (a === "swap" || a === "unpair") doit(a, { i });
+    else if (a === "pk") { if (pk && pk !== id) { doit("pair", { a: pk, b: id }); pk = null; } else pk = pk === id ? null : id; }
+    else if (a === "syes" || a === "sno" || a === "sskip") doit("sres", { r: { syes: "yes", sno: "no", sskip: "skip" }[a] });
+    else if (a === "pyes" || a === "pno") doit("pres", { ok: a === "pyes" });
+    else if (a === "gok") doit("gok", { n: +b.dataset.n });
+    else if (a === "ladd") { const x = { words: { w: val1("l1"), eg: val1("l2"), pts: val1("l3") }, songs: { url: val1("l1"), title: val1("l2"), by: val1("l3") }, partner: { q: val1("l1"), s: val1("l2") } }[k]; doit("ladd", { k, x }); ["l1", "l2", "l3"].forEach((y) => delete draft[y]); }
     else if (a === "play") { doit("play", { id }); tab = "game"; }
     else if (a === "yes" || a === "no" || a === "nopen") doit("judge", { r: a, v: a === "no" ? pen() : val });
-    else if (a === "stage" || a === "now") { doit("live", { prompt: draft.lq, pts: live.pts ?? V.set.pts, secs: live.secs ?? V.set.secs, now: a === "now" }); draft.lq = ""; }
-    else if (a === "st") { if (k === "val") val = clamp(val + v, 0, 1e5); else if (k === "lp") live.pts = clamp((live.pts ?? V.set.pts) + v, 0, 1e5); else if (k === "ls") live.secs = clamp((live.secs ?? V.set.secs) + v, 5, 600); else if (k === "tc") doit("tcount", { v: V.teams.length + v }); else doit("set", { k, v: Math.max(k === "secs" ? 5 : 0, V.set[k] + v) }); }
+    else if (a === "stage" || a === "now") { doit("live", { prompt: draft.lq, pts: mk.pts ?? V.set.pts, secs: mk.secs ?? V.set.secs, now: a === "now" }); draft.lq = ""; }
+    else if (a === "st") { if (k === "val") val = clamp(val + v, 0, 1e5); else if (k === "lp") mk.pts = clamp((mk.pts ?? V.set.pts) + v, 0, 1e5); else if (k === "ls") mk.secs = clamp((mk.secs ?? V.set.secs) + v, 5, 600); else if (k === "tc") doit("tcount", { v: V.teams.length + v }); else doit("set", { k, v: V.set[k] + v }); }
     else if (a === "set") doit("set", { k, v: !V.set[k] });
     else if (a === "pick") pick = pick === id ? null : id;
     else if (a === "adj") doit("score", { id, v }); else if (a === "tadj") doit("tscore", { i, v }); else if (a === "mv") doit("team", { id, i });
@@ -485,8 +537,11 @@ async function startEdit() {
 // ---------- front page ----------
 function startHome() {
   document.body.className = "tv home"; const g = load("jb-game", null), ok = g?.code && g.players?.length && Date.now() - g.savedAt < 864e5;
-  app.innerHTML = `<canvas id="scene" aria-hidden="true"></canvas><div class="lights" aria-hidden="true">${"<i></i>".repeat(40)}</div><main class="hero"><h1>Jingle Buzz</h1><p>One big screen, a buzzer on every phone, and points to win or lose.</p><div class="menu">${ok ? `<button class="btn gold xl" data-a="resume">Resume game ${esc(g.code)}</button>` : ""}<button class="btn red xl" data-a="tv">Start a game on this screen</button><a class="btn xl" href="#j=">Join with a code</a><a class="btn xl" href="#edit">Write questions</a></div></main>`;
-  scene($("#scene")); app.onclick = (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { app.onclick = null; history.replaceState(null, "", "#tv"); startTV(a === "resume" ? g : null); } };
+  app.innerHTML = `<canvas id="scene" aria-hidden="true"></canvas><div class="lights" aria-hidden="true">${"<i></i>".repeat(40)}</div><main class="hero"><h1>Jingle Buzz</h1><p>One big screen, a buzzer on every phone, and points to win or lose.</p><div class="menu">${ok ? `<button class="btn gold xl" data-a="resume">Resume game ${esc(g.code)}</button>` : ""}<button class="btn red xl" data-a="tv">Start a game on this screen</button><a class="btn xl" href="#j=">Join with a code</a><a class="btn xl" href="#edit">Write questions</a><button class="btn xl" data-a="mus" aria-pressed="false">Play music</button></div><p class="now" id="now"></p></main>`;
+  scene($("#scene"));
+  let on = load("jb-mus", true); const show = () => { const b = $("[data-a=mus]"); if (!b) return; const live = Band.mode && Sfx.ac?.state === "running"; b.textContent = live ? "Music off" : "Play music"; b.setAttribute("aria-pressed", String(!!live)); $("#now").textContent = live && Band.on ? "Now playing: " + TUNES[Band.tune].n : ""; };
+  Band.onName = show; const go = () => { Sfx.wake(); Band.play("carols"); setTimeout(show, 150); }; if (on) addEventListener("pointerdown", (e) => { if (!e.target.closest?.("[data-a]")) go(); }, { once: true });
+  app.onclick = (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a === "mus") { if (Band.mode) { Band.play(null); save("jb-mus", false); show(); } else { save("jb-mus", true); go(); } return; } if (a) { Band.onName = null; app.onclick = null; history.replaceState(null, "", "#tv"); startTV(a === "resume" ? g : null); } };
 }
 function route() {
   const h = location.hash.slice(1); let m;
