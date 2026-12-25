@@ -15,13 +15,13 @@ const noFlt = () => ({ who: "", pick: [], sea: [], era: [], kind: [], lv: [] });
 SONGS.push(...`a-XUHL6yKTM|Merry Christmas Baby|Otis Redding||2 a s 1
 tT7y9xySAU0|White Christmas|Otis Redding|im dreaming of a white christmas|2 b s 1
 7oYq_J3w1Ac|Give Love on Christmas Day|The Temptations||3 a s 2
-gmUW2pVAopc|Santa Claus Is Coming to Town|The Jackson 5|santas coming to town|2 b s 1
+nI9Bg38BKCk|Santa Claus Is Coming to Town|The Jackson 5|santas coming to town|2 b s 1
 BijKMQGUNiw|Someday at Christmas|The Jackson 5||2 b s 2
 sYv7SxfTE7w|Rudolph the Red-Nosed Reindeer|The Jackson 5|rudolph|2 b s 1
 itdNoGtPQ3I|Please Come Home for Christmas|Charles Brown|bells will be ringing|2 a s 2
-YcuvlIgSj0Y|Rudolph the Red-Nosed Reindeer|The Temptations|rudolph|2 b s 1
-vFc7STuQF0U|Silent Night|The Temptations||3 b s 1
-gCbFpprZYKE|Let It Snow|Boyz II Men||3 a s 2
+78_oef_rs2g|Rudolph the Red-Nosed Reindeer|The Temptations|rudolph|2 b s 1
+Mv-N8Kwdr7Y|Silent Night|The Temptations||3 b s 1
+vFTDG5Kt3_U|Let It Snow|Boyz II Men||3 a s 2
 -OBKkmXgXJU|What Do the Lonely Do at Christmas?|The Emotions|what do the lonely do|2 a s 3
 S65k5xdB1ew|The Christmas Song|Luther Vandross|chestnuts roasting on an open fire;merry christmas to you;chestnuts|3 a s 1
 9licLoRO7NI|All I Want for Christmas Is My Two Front Teeth|Nat King Cole|my two front teeth;two front teeth|1 b cf 2
@@ -76,7 +76,7 @@ Yy1aZQR1g5E|Silver Bells|Dean Martin||2 a c 2
 8eTA-AF4-bw|Feliz Navidad|Boney M.|i wanna wish you a merry christmas|3 b p 1
 oIKt5p3UmXg|Winter Wonderland|Michael Bublé|walking in a winter wonderland|4 b c 1
 5QFKKap5V3U|A Marshmallow World|Dean Martin|marshmallow world in the winter|2 b c 2
-d69vjlOw3Nw|White Christmas|The Drifters|im dreaming of a white christmas|1 b s 1
+ktAdddKQ-NY|White Christmas|The Drifters|im dreaming of a white christmas|1 b s 1
 y1R4t5xfvO4|Santa Baby|Kylie Minogue||4 a p 1
 6bbuBubZ1yE|Baby, It's Cold Outside|Idina Menzel & Michael Bublé|its cold outside|4 a c 1
 Axar1EksmOs|Jingle Bell Rock|Glee Cast||4 b p 1
@@ -183,7 +183,7 @@ _7_k4aU6UtY|Don't Nobody Bring Me No Bad News|Mabel King, from The Wiz|no bad ne
 0HDfPl2K3ws|Slide Some Oil to Me|Nipsey Russell, from The Wiz|slide some oil|2 b s 2|nm
 fc7_1GAYNOw|A Brand New Day|The Wiz cast|brand new day;everybody rejoice;cant you feel a brand new day|2 b s 1|nm
 FQGt6VNm_iQ|I Believe in You and Me|Whitney Houston, from The Preacher's Wife|believe in you and me|3 a s 1|nm
-fVyO0I_kJuw|Step by Step|Whitney Houston, from The Preacher's Wife||3 a s 2|nm
+sWa5vE4MUpU|Step by Step|Whitney Houston, from The Preacher's Wife||3 a s 2|nm
 l1zHFT4zsa8|Joy to the World|Whitney Houston and the Georgia Mass Choir, from The Preacher's Wife||3 b sh 1|xm
 eump2RG4TGQ|Who Would Imagine a King|Whitney Houston, from The Preacher's Wife|imagine a king|3 a sh 3|xm
 b9XNyeeJZ2k|This Christmas|Chris Brown, from This Christmas|hang all the mistletoe|4 b s 1|xm
