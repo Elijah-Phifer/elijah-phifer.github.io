@@ -30,8 +30,6 @@ function tidy(title, author) {
   return { t: clip(t, 120), a: clip(a, 90) };
 }
 
-const UP = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10h4v11H2zM8 21V10l5-8c1.700 0 2.600 1.300 2.200 3L14 9h6.200c1.300 0 2.100 1.200 1.700 2.400l-2.600 8A2.300 2.300 0 0 1 17 21z"/></svg>';
-const DOWN = UP.replace("<path", '<path transform="rotate(180 12 12)"');
 // The picture: photo.jpg, or one the host uploaded (a small JPEG data URL kept in the TV's browser)
 let PIC = null;
 const okPic = (x) => typeof x === "string" && x.length < 700000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
@@ -148,7 +146,9 @@ const qr = (text) => { const q = qrcode(0, "M"); q.addData(text); q.make(); retu
 // ---------------------------------------------------------------- the TV
 class Jukebox {
   constructor(saved, msg) {
-    this.S = Object.assign({ code: rand(4, LETTERS), key: rand(16, ALNUM), msg: DEFAULT_MSG, queue: [], now: null, votes: {}, meta: {}, played: [], bad: [], vol: 80, n: 0, list: null, F: null, champ: null, mode: "juke", K: null }, saved); if (this.S.K && this.S.K.ph !== "wait") this.unCall(); if (this.S.now?.k) this.S.now = null; this.S.pv = PIC ? this.S.pv || rand(8, ALNUM) : "";
+    this.S = Object.assign({ code: rand(4, LETTERS), key: rand(16, ALNUM), msg: DEFAULT_MSG, queue: [], now: null, votes: {}, meta: {}, played: [], bad: [], vol: 80, n: 0, list: null, trophies: {}, vv: 0, mode: "juke", K: null }, saved);
+    if (this.S.vv !== 2) { if (saved) for (const V of Object.values(this.S.votes)) for (const id in V) V[id] = V[id] > 0 ? 4 : 2; this.S.vv = 2; } // Good and Bad from before star ratings
+    if (this.S.K && this.S.K.ph !== "wait") this.unCall(); if (this.S.now?.k) this.S.now = null; this.S.pv = PIC ? this.S.pv || rand(8, ALNUM) : "";
     if (msg != null) this.S.msg = clip(msg, 90) || DEFAULT_MSG;
     this.conns = new Map(); this.bag = []; this.fails = 0; this.loadedAt = 0; this.playing = false; this.net = "wait"; this.finds = new Map();
     this.learn(SONGS); if (this.S.list) this.learn(this.S.list.songs); this.S.lv = this.S.list ? this.S.lv || rand(8, ALNUM) : "";
@@ -173,13 +173,14 @@ class Jukebox {
     this.bag.push(...shuffle(fresh), ...(fresh.length + this.bag.length > 12 ? [] : shuffle(ok.filter((v) => !fresh.includes(v)))));
   }
   song(v) { return { v, ...(this.S.meta[v] || { t: "YouTube video", a: "" }) }; }
-  tally(v) { let g = 0, b = 0; for (const d of Object.values(this.S.votes[v] || {})) d > 0 ? g++ : b++; return { g, b }; }
+  tally(v) { return tallyOf(this.S.votes, this.S.trophies, v); }
+  voters() { return [...this.conns.values()].filter((g) => !g.local).map((g) => g.id); }
 
   start() {
     $("#app").innerHTML = `<main class="tv">${LIGHTS}<div class="left"><div class="photo">${arch()}</div><div class="join"><div class="qr"></div><p><span id="joinsay"></span><strong>${esc(this.S.code)}</strong><span id="netline"></span></p></div></div>
       <header class="top"><h1></h1><button id="hostbtn" class="quiet">Host controls</button></header>
-      <section class="stage"><div class="screen"><div id="yt"></div><div class="kcall" hidden></div><p class="note" hidden></p></div><div class="nowbar"><div class="playing"></div><div class="prog"><i></i></div></div><div class="duel" hidden></div><div class="kbar" hidden></div></section>
-      <aside class="side"><h2 id="nexth">Up next</h2><ol class="stack" id="next"></ol><div class="tops"></div><div class="bracket" hidden></div><div class="klist" hidden></div></aside><section class="recap" hidden></section></main>
+      <section class="stage"><div class="screen"><div id="yt"></div><div class="kcall" hidden></div><p class="note" hidden></p></div><div class="nowbar"><div class="playing"></div><div class="prog"><i></i></div></div><div class="kbar" hidden></div></section>
+      <aside class="side"><h2 id="nexth">Up next</h2><ol class="stack" id="next"></ol><div class="tops"></div><div class="klist" hidden></div></aside><section class="recap" hidden></section></main>
       <dialog aria-labelledby="ht"><h2 id="ht">Host controls</h2><div class="cols"><div class="qr" id="hostqr"></div><div class="form">
         <p>Run the party from another tab on this computer, or from your phone. This screen stays up for everyone.</p>
         <a class="btn" id="tabbtn" target="_blank">Open controls in a new tab</a>
@@ -191,7 +192,7 @@ class Jukebox {
     const dlg = $("dialog"); this.dlg = dlg;
     $("#tabbtn").href = link + ".tab"; $("#hostbtn").onclick = () => dlg.showModal(); $("#done").onclick = () => dlg.close();
     if (!this.S.now) { this.S.now = this.next(); this.S.played.push(this.S.now.v); }
-    setInterval(() => { this.tickFace(); this.tickKara(); }, 300); $(".recap").onclick = (e) => { if (e.target.id === "again") { this.dead = true; store.set("tv", null); store.set("hosted", null); location.reload(); } }; this.listen(); this.loadPlayer(); addEventListener("resize", () => this.fit());
+    setInterval(() => this.tickKara(), 300); $(".recap").onclick = (e) => { if (e.target.id === "again") { this.dead = true; store.set("tv", null); store.set("hosted", null); location.reload(); } }; this.listen(); this.loadPlayer(); addEventListener("resize", () => this.fit());
     setInterval(() => { let k = 0; try { k = this.p.getCurrentTime() / this.p.getDuration(); } catch (e) {} $(".prog i").style.width = (k > 0 && k <= 1 ? 100 * k : 0) + "%"; }, 1000); this.changed();
     setInterval(() => this.sweep(), 5000);
     const wake = () => document.visibilityState === "visible" && navigator.wakeLock?.request("screen").catch(() => {}); wake(); document.addEventListener("visibilitychange", wake);
@@ -202,7 +203,7 @@ class Jukebox {
   loadPlayer() {
     loadYT().then(() => {
       this.p = new YT.Player("yt", { width: "100%", height: "100%", videoId: this.S.now.v, playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin }, events: {
-        onReady: () => { this.ready = true; this.p.setVolume(this.S.vol); this.S.F && this.S.F.ph !== "champ" ? this.match() : this.load(); },
+        onReady: () => { this.ready = true; this.p.setVolume(this.S.vol); this.load(); },
         onStateChange: (e) => this.onState(e.data),
         onError: () => this.onFail(),
       } });
@@ -219,9 +220,6 @@ class Jukebox {
     if (this.S.mode === "over") { if (st === 1) this.p.stopVideo(); return; }
     if (kp === "call") { if (st === 1) this.p.pauseVideo(); return; }
     if (kp === "sing" && st === 0) { if (Date.now() - this.loadedAt > 1500) this.finish(); return; }
-    if (this.S.F && [0, 1, 2].includes(st) && Date.now() - this.loadedAt > (st ? 0 : 1500)) {
-      this.playing = st === 1; if (st === 1) { this.fails = 0; this.note(""); } this.faceState(st); return this.changed();
-    }
     if (st === 1) {
       this.fails = 0; this.playing = true; this.note("");
       const d = this.p.getVideoData?.(), v = this.S.now.v;
@@ -232,7 +230,6 @@ class Jukebox {
   }
   onFail() {
     if (this.S.mode === "over") return; if (this.kara && this.S.K.ph === "sing") return this.singFail();
-    if (this.S.F) { this.note("YouTube won't play this one here, so vote from memory."); this.hold = this.S.F.ph === "champ" ? 0 : Date.now() + 6000; return this.changed(); }
     if (this.failing) return; this.failing = true; this.playing = false; const s = this.song(this.S.now.v);
     if (++this.fails >= 8) { this.note("YouTube isn't playing songs here. Check the internet connection, then use Skip song in Host controls."); return; }
     this.S.bad.push(s.v); this.note(`YouTube won't play "${s.t}" here. Skipping it.`);
@@ -284,17 +281,15 @@ class Jukebox {
     }
     const g = this.conns.get(c); if (!g) return; g.seen = Date.now();
     if (m.k === "ping") return this.tell(c, { k: "pong" });
-    if (m.k === "pick" && !g.local) return this.pick(g.id, m.s, m.key);
-    if (m.k === "vote" && !g.local && isId(m.v) && (m.v === this.S.now?.v || this.S.played.includes(m.v))) {
-      const V = this.S.votes[m.v] ||= {}; if (m.d === 0) delete V[g.id]; else V[g.id] = m.d > 0 ? 1 : -1;
-      return this.changed();
-    }
+    if (m.k === "vote") return this.tell(c, { k: "toast", m: "Voting has changed. Refresh this page to rate songs." });
+    const heard = isId(m.v) && !g.local && this.S.mode !== "over" && (m.v === this.S.now?.v || this.S.played.includes(m.v));
+    if (m.k === "rate" && heard && [0, 1, 2, 3, 4, 5].includes(m.s)) { const V = this.S.votes[m.v] ||= {}; if (m.s) V[g.id] = m.s; else delete V[g.id]; return this.changed(); }
+    if (m.k === "trophy" && heard) { const T = this.S.trophies; if (T[g.id] === m.v) delete T[g.id]; else T[g.id] = m.v; return this.changed(); }
     if (m.k === "add") { if (this.S.mode === "over") return; const r = this.kara ? this.addSinger(m, g) : this.add(m, g); this.tell(c, { k: "toast", m: r }); return; }
     if (m.k === "kdrop" && this.kara) { const K = this.S.K; K.q = K.q.filter((q) => q.u !== m.u || q.pid !== g.id); return this.changed(); }
     if (m.k === "find") return this.find(c, g, m);
     if (m.k === "host" && g.host) {
       if (m.c === "list") return void this.setList(m.x === null ? null : clip(m.x, 300), (x) => this.tell(c, { k: "plsay", m: x })).then((x) => this.tell(c, { k: "plsay", m: x }));
-      if (m.c === "face") return this.tell(c, { k: "toast", m: this.startFace(m.x) });
       if (m.c === "mode") return this.setMode(m.x);
       if (this.kara && (m.c === "call" || /^k(sing|hold|later|again|end|auto|remove|top)$/.test(m.c))) return this.karaHost(m);
       return this.host(m);
@@ -322,9 +317,8 @@ class Jukebox {
     const S = this.S, i = S.queue.findIndex((q) => q.u === m.u);
     if (m.c === "pic") return void ((m.x === null || okPic(m.x)) && this.picture(m.x));
     if (m.c === "msg") S.msg = clip(m.x, 90) || DEFAULT_MSG;
-    else if (m.c === "skip") { if (this.kara && S.K.ph !== "wait") return; this.fails = 0; return S.F ? this.step() : this.advance(); }
-    else if (m.c === "noface") return this.endFace();
-    else if (m.c === "clear") { Object.assign(S, { queue: [], votes: {}, played: S.now ? [S.now.v] : [], bad: [], F: null, champ: null, K: null }); this.until = this.hold = this.need = 0; }
+    else if (m.c === "skip") { if (this.kara && S.K.ph !== "wait") return; this.fails = 0; return this.advance(); }
+    else if (m.c === "clear") { Object.assign(S, { queue: [], votes: {}, trophies: {}, played: S.now ? [S.now.v] : [], bad: [], K: null }); }
     else if (m.c === "key") this.finds.clear();
     else if (m.c === "pause") { if (this.ready && S.mode !== "over" && !(this.kara && S.K.ph === "call")) this.playing ? this.p.pauseVideo() : this.p.playVideo(); return; }
     else if (m.c === "vol" && Number.isFinite(m.x)) { S.vol = Math.max(0, Math.min(100, Math.round(m.x))); if (this.ready) { this.p.unMute?.(); this.p.setVolume(S.vol); } }
@@ -347,31 +341,27 @@ class Jukebox {
   // --- what everyone sees
   view() {
     const S = this.S, pub = (q) => ({ ...this.song(q.v), u: q.u, by: q.by }), rank = S.played.filter((v) => !S.bad.includes(v)).map((v) => ({ ...this.song(v), ...this.tally(v) }));
-    return { msg: S.msg, now: S.now && { ...pub(S.now), ...this.tally(S.now.v) }, queue: S.queue.map(pub), next: this.bag.slice(0, 10).map((v) => this.song(v)), list: S.list?.name || "", rank, face: this.faceView(), tops: this.topSongs().length, champ: S.champ ? this.song(S.champ) : null, mode: S.mode, kara: this.karaView(), playing: this.playing, vol: S.vol, search: !!store.get("ytkey") };
+    return { msg: S.msg, now: S.now && { ...pub(S.now), ...this.tally(S.now.v) }, queue: S.queue.map(pub), next: this.bag.slice(0, 10).map((v) => this.song(v)), list: S.list?.name || "", rank, mode: S.mode, kara: this.karaView(), playing: this.playing, vol: S.vol, search: !!store.get("ytkey") };
   }
   changed() { if (this.due) return; this.due = setTimeout(() => { this.due = 0; this.render(); }, 40); }
   render() {
-    if (this.dead) return; const V = this.view(), S = this.S; store.set("tv", { code: S.code, key: S.key, msg: S.msg, queue: S.queue, now: S.now, votes: S.votes, meta: S.meta, played: S.played, bad: S.bad, vol: S.vol, n: S.n, pv: S.pv, list: S.list, lv: S.lv, F: S.F, champ: S.champ, mode: S.mode, K: S.K, at: Date.now() });
-    for (const [c, g] of this.conns) { const mine = {}; for (const r of [...V.rank, V.now]) { const d = S.votes[r.v]?.[g.id]; if (d) mine[r.v] = d; } this.tell(c, { k: "state", V, mine, pick: S.F?.picks?.[g.id], sing: this.mySongs(g.id), host: g.host }); }
+    if (this.dead) return; const V = this.view(), S = this.S; store.set("tv", { code: S.code, key: S.key, msg: S.msg, queue: S.queue, now: S.now, votes: S.votes, meta: S.meta, played: S.played, bad: S.bad, vol: S.vol, n: S.n, pv: S.pv, list: S.list, lv: S.lv, trophies: S.trophies, vv: 2, mode: S.mode, K: S.K, at: Date.now() });
+    for (const [c, g] of this.conns) { const mine = {}; for (const r of [...V.rank, V.now]) { const d = S.votes[r.v]?.[g.id]; if (d) mine[r.v] = d; } this.tell(c, { k: "state", V, mine, tro: S.trophies[g.id] || "", sing: this.mySongs(g.id), host: g.host }); }
     $("h1").textContent = V.msg; $("h1").classList.toggle("long", V.msg.length > 26); const n = V.now, tot = n.g + n.b;
     put($(".playing"), `<small>Now playing</small><b>${esc(n.t)}</b><span>${esc(n.a)}</span>${n.by ? `<em>Queued by ${esc(n.by)}</em>` : ""}`);
-    let me = $(".meter"); if (!me) { me = document.createElement("div"); me.className = "meter"; $(".nowbar").append(me); me.innerHTML = `<div class="g">${UP}<em></em><span>Good</span></div><div class="b">${DOWN}<em></em><span>Bad</span></div><i><u></u><s></s></i>`; }
-    const [a, b] = me.querySelectorAll("em"); a.textContent = n.g; b.textContent = n.b;
-    $("u", me).style.width = (tot ? (100 * n.g) / tot : 0) + "%"; $("s", me).style.width = (tot ? (100 * n.b) / tot : 0) + "%";
-    const best = ranked(V.rank, 1)[0], worst = ranked(V.rank, -1)[0];
+    let me = $(".meter"); if (!me) { me = document.createElement("div"); me.className = "meter"; $(".nowbar").append(me); }
+    put(me, `<em>${n.n ? n.avg.toFixed(1) : "Rate it!"}</em>${starBar(n.avg)}<span>${n.n ? many(n.n, "rating") : "Tap the stars on your phone"}${n.tr ? `, ${trophies(n.tr)}` : ""}</span>`); me.classList.toggle("none", !n.n);
     put($("#nexth"), "Up next" + (V.queue.length ? ` <span>${V.queue.length} request${V.queue.length > 1 ? "s" : ""}</span>` : ""));
     put($("#next"), V.queue.slice(0, 12).map((q) => strip(q, "one")).join("") + V.next.map((s) => strip(s, "house one")).join(""));
-    put($(".tops"), (V.champ ? `<h2>Face-off winner</h2><ul>${strip(V.champ, "one", "", CROWN)}</ul>` : "") + [[V.champ ? "" : "Best so far", V.champ ? null : best, UP], ["Worst so far", worst, DOWN]].filter((x) => x[1]).map(([h, s, ic]) => `<h2>${h}</h2><ul>${strip(s, "one", `<span class="n">${s.g - s.b > 0 ? "+" : ""}${s.g - s.b}</span>`, ic)}</ul>`).join(""));
+    const top = rated(V.rank).slice(0, 3); put($(".tops"), top.length ? `<h2>Top ${top.length > 1 ? top.length : "song"} so far</h2><ol class="stack">${top.map((s, i) => strip(s, "one bare", `<span class="n">${s.tr ? `<span class="trs">${TROPHY}${s.tr}</span>` : ""}${s.sc.toFixed(2)}</span>`, i ? `<span class="n">${i + 1}</span>` : CROWN)).join("")}</ol>` : "");
     $("#netline").textContent = this.net !== "ok" ? "Connecting phones…" : this.voters().length ? `${this.voters().length} phone${this.voters().length > 1 ? "s" : ""} connected` : "";
-    this.drawFace(V); this.drawKara(V); this.fit();
+    this.drawKara(V); this.fit();
   }
   fit() { // show as many whole rows as the screen has room for
     for (const box of [$("#next"), $(".klist ol")]) if (box) { for (const li of box.children) li.hidden = false; const end = box.getBoundingClientRect().top + box.clientHeight + 1; for (const li of box.children) li.hidden = li.getBoundingClientRect().bottom > end; }
   }
 }
-Object.defineProperties(Jukebox.prototype, Object.getOwnPropertyDescriptors(FaceOff)); Object.defineProperties(Jukebox.prototype, Object.getOwnPropertyDescriptors(Karaoke));
-// dir 1: most liked first. dir -1: most disliked first.
-const ranked = (r, dir) => r.filter((s) => (s.g - s.b) * dir > 0).sort((x, y) => dir * ((y.g - y.b) - (x.g - x.b)) || dir * (y.g / (y.g + y.b) - x.g / (x.g + x.b)) || (y.g + y.b) - (x.g + x.b));
+Object.defineProperties(Jukebox.prototype, Object.getOwnPropertyDescriptors(Karaoke));
 
 const ARROW = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg>', CROSS = '<svg class="i" viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg>';
 
@@ -390,7 +380,7 @@ class Phone {
   }
   start() {
     $("#app").innerHTML = `${this.local ? "" : LIGHTS}<main class="ph${this.local ? " desk" : ""}"><header>${arch()}<h1>${esc(DEFAULT_MSG)}</h1></header><p class="wait" role="status">Connecting to the party…</p>
-      <section class="now" hidden><ul></ul><div class="vote"><button class="g" data-d="1">${UP}<span></span></button><button class="b" data-d="-1">${DOWN}<span></span></button></div></section>
+      <section class="now" hidden><ul></ul><div class="vote"></div></section>
       <section class="fo" hidden></section>
       <nav role="tablist" hidden>${[["add", "Add"], ["next", "Up next"], ["rank", "Ranking"], ["host", "Host"]].map(([k, t]) => `<button role="tab" data-tab="${k}">${t}</button>`).join("")}</nav>
       <section class="pane" data-pane="add" hidden><div id="sgw" hidden><label for="sg">Who's singing?</label><input id="sg" type="text" maxlength="40" autocomplete="off" placeholder="Name, or names for a duet"></div><div><label for="q">Song, artist or YouTube link</label><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div><div id="yt" class="pane"></div><ul class="stack" id="list"></ul></section>
@@ -423,7 +413,8 @@ class Phone {
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.q) { $("#q").value = d.q; this.res = this.link = null; this.rid++; if (this.V.search) this.find(); else this.pAdd(); }
     else if (d.tab) { this.tab = d.tab; this.render(); }
-    else if (d.d && this.V) { const v = d.v || this.V.now.v, x = +d.d; this.send({ k: "vote", v, d: this.mine[v] === x ? 0 : x }); }
+    else if (d.rate && this.V) this.send({ k: "rate", v: d.v, s: this.mine[d.v] === +d.rate ? 0 : +d.rate });
+    else if (d.trophy) { const had = this.tro; if (this.send({ k: "trophy", v: d.trophy })) toast(had === d.trophy ? "Trophy taken back" : had ? "You moved your trophy here" : "That's your song of the night. You can move it anytime."); }
     else if (d.mode) {
       if (d.mode === "over" && !this.sure) { this.sure = 1; b.textContent = "Tap again to end the party"; setTimeout(() => { this.sure = 0; if (b.isConnected) b.textContent = "End session"; }, 3500); return; }
       this.sure = 0; this.send({ k: "host", c: "mode", x: d.mode });
@@ -434,7 +425,6 @@ class Phone {
       if (this.send({ k: "add", v: d.add, t: s?.t, a: s?.a, by })) { $("#q").value = ""; this.link = this.res = null; this.rid++; if (this.local) $("#sg").value = ""; this.pAdd(); }
     }
     else if (d.add) { const s = this.find4(d.add); if (this.send({ k: "add", v: d.add, t: s?.t, a: s?.a }) && this.link?.v === d.add) { $("#q").value = ""; this.link = null; this.pAdd(); } }
-    else if (d.pick) this.send({ k: "pick", s: +d.pick, key: this.V.face?.key });
     else if (d.h) this.send({ k: "host", c: d.h, u: +d.u || undefined, x: +d.x || undefined });
     else if (b.id === "go") this.find();
   }
@@ -465,7 +455,7 @@ class Phone {
     if (m.k === "list") { this.lv = m.lv; this.songs = Array.isArray(m.list?.songs) ? m.list.songs.filter((s) => isId(s?.[0])) : SONGS; if (this.V) this.pAdd(); }
     if (m.k === "plsay") { const e = $(".plnow"); if (e) e.textContent = m.m; }
     if (m.k === "found" && m.r === this.rid) { this.res = m; this.pAdd(); }
-    if (m.k === "state") { const first = !this.V; this.on = true; this.wait(""); this.V = m.V; this.mine = m.mine; this.picked = m.pick; this.sing = m.sing || []; this.isHost = m.host; if (first) { $("nav").hidden = false; if (m.host) { this.tab = "host"; $("#msg").value = m.V.msg; $("#vol").value = m.V.vol; $(".plnow").textContent = `Now using ${m.V.list || SITE_LIST.toLowerCase()}.`; } } this.render(); }
+    if (m.k === "state") { const first = !this.V; this.on = true; this.wait(""); this.V = m.V; this.mine = m.mine; this.tro = m.tro; this.sing = m.sing || []; this.isHost = m.host; if (first) { $("nav").hidden = false; if (m.host) { this.tab = "host"; $("#msg").value = m.V.msg; $("#vol").value = m.V.vol; $(".plnow").textContent = `Now using ${m.V.list || SITE_LIST.toLowerCase()}.`; } } this.render(); }
   }
 
   // --- adding songs
@@ -508,28 +498,28 @@ class Phone {
   draw() {
     const V = this.V, n = V.now, m = this.mine; if ($("h1").textContent !== V.msg) $("h1").textContent = V.msg;
     put($(".now ul"), `<li class="strip np">${thumb(n.v)}<div><small>Now playing</small><b>${esc(n.t)}</b><span>${esc(n.a)}</span>${n.by ? `<small>Queued by ${esc(n.by)}</small>` : ""}</div></li>`);
-    for (const [c, d, t, k] of [["g", 1, "Good", n.g], ["b", -1, "Bad", n.b]]) { const b = $(".vote ." + c); b.setAttribute("aria-pressed", m[n.v] === d); $("span", b).textContent = `${t} (${k})`; }
+    put($(".vote"), `${starButtons(n, m[n.v], this.tro)}<p>${m[n.v] ? `You gave it ${many(m[n.v], "star")}` : "Tap to rate it"}${this.tro === n.v ? ", and your trophy" : ""}${n.n ? `. Average ${n.avg.toFixed(1)}` : ""}</p>`);
     $('[data-tab="host"]').hidden = !this.isHost;
     for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.dataset.tab === this.tab);
     for (const p of document.querySelectorAll("[data-pane]")) p.hidden = p.dataset.pane !== this.tab;
     if (this.local) for (const p of document.querySelectorAll("[data-pane]")) p.hidden = false;
-    const f = V.face, ka = V.mode === "kara", over = V.mode === "over"; if (this.mode !== V.mode) this.newMode(V.mode);
-    $(".fo").hidden = !f && !ka && !over; $(".now").hidden = !!f || ka || over;
+    const ka = V.mode === "kara", over = V.mode === "over"; if (this.mode !== V.mode) this.newMode(V.mode);
+    $(".fo").hidden = !ka && !over; $(".now").hidden = ka || over;
     if (ka) { put($(".fo"), singPanel(V.kara, this.sing)); clock(V.kara.left); const up = V.kara.ph === "call" && this.sing.includes(V.kara.cur.u); if (up && !this.buzzed) try { navigator.vibrate?.([200, 100, 200]); } catch (e) {} this.buzzed = up; }
     if (over) put($(".fo"), `<h2>That's a wrap!</h2>${recap(V)}`);
-    if (f) { put($(".fo"), facePanel(f, this.picked, !this.local)); clock(f.left); }
-    $("#skp").textContent = !f ? "Skip song" : f.ph === "champ" ? "Back to the jukebox" : "Next step"; $("#fresh").hidden = !!f || ka || over; $("#skp").hidden = over || (ka && V.kara.ph !== "wait"); $("#pp").hidden = over || (ka && V.kara.ph === "call"); $(".fctl").classList.toggle("first", ka);
-    put($(".sess"), over ? '<h2>The party is over</h2><p class="hint">Changed your mind? Everything is still here until you start a new party on the TV.</p><div class="row"><button data-mode="juke">Reopen the jukebox</button><button class="quiet" data-mode="kara">Open karaoke</button></div>' : `<h2>Session</h2><div class="row">${ka ? '<button data-mode="juke">Back to the jukebox</button>' : '<button data-mode="kara">Start karaoke</button>'}<button class="quiet" data-mode="over">End session</button></div><p class="hint">${ka ? "Going back keeps the singer list." : "Karaoke keeps all your songs and votes."} Ending stops the music and shows the night's winners.</p>`);
-    put($(".fctl"), over ? "" : ka ? singControls(V.kara) : f ? (f.ph === "champ" ? "" : '<h2>Face-off</h2><p class="hint">It moves along by itself. Next step hurries it up.</p><button class="quiet" data-h="noface">Cancel the face-off</button>') : `<h2>End with a face-off</h2><p class="hint">The top songs play in pairs and phones pick the better one until a single song wins.</p><div class="row">${[4, 8].filter((k) => V.tops >= k).concat(V.tops > 1 && V.tops < 4 ? [2] : []).map((k) => `<button data-h="face" data-x="${k}">Top ${k}, ${FACE_LEN[k]}</button>`).join("") || `<p class="hint">Ready once ${2 - V.tops} more song${V.tops ? " has" : "s have"} votes.</p>`}</div>`);
+    $("#fresh").hidden = ka || over; $("#skp").hidden = over || (ka && V.kara.ph !== "wait"); $("#pp").hidden = over || (ka && V.kara.ph === "call"); $(".fctl").classList.toggle("first", ka);
+    put($(".sess"), over ? '<h2>The party is over</h2><p class="hint">Changed your mind? Everything is still here until you start a new party on the TV.</p><div class="row"><button data-mode="juke">Reopen the jukebox</button><button class="quiet" data-mode="kara">Open karaoke</button></div>' : `<h2>Session</h2><div class="row">${ka ? '<button data-mode="juke">Back to the jukebox</button>' : '<button data-mode="kara">Start karaoke</button>'}<button class="quiet" data-mode="over">End session</button></div><p class="hint">${ka ? "Going back keeps the singer list." : "Karaoke keeps all your songs and votes."} Ending stops the music and shows the winner, the most controversial song and the lowest rated.</p>`);
+    put($(".fctl"), ka ? singControls(V.kara) : "");
     this.pAdd(); $("#pp").textContent = V.playing ? "Pause" : "Play";
     if (ka) {
       const b = (c, u, l, i) => `<button class="mini" ${c}="${u}" aria-label="${esc(l)}">${i}</button>`, k = V.kara;
       return put($('[data-pane="next"]'), k.q.length ? `<h2>Singers</h2><ol class="stack">${k.q.map((q, i) => `<li class="strip${this.sing.includes(q.u) ? " mine" : ""}"><span class="n">${i + 1}</span><div><b>${esc(q.by)}</b><span>${esc(q.t)}</span></div>${this.isHost ? (i ? b('data-h="ktop" data-u', +q.u, `Move ${q.by} to the front`, ARROW) : "") + b('data-h="kremove" data-u', +q.u, `Remove ${q.by}`, CROSS) : this.sing.includes(q.u) ? b("data-drop", +q.u, "Take my song out", CROSS) : ""}</li>`).join("")}</ol>` : "<p>Nobody is in line yet.</p>");
     }
     put($('[data-pane="next"]'), (V.queue.length ? `<h2>In line</h2><ol class="stack">${V.queue.map((q, i) => strip(q, this.isHost && !this.local ? "bare" : "", this.isHost ? `${i ? `<button class="mini" data-h="top" data-u="${+q.u}" aria-label="Move ${esc(q.t)} to the front"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg></button>` : ""}<button class="mini" data-h="remove" data-u="${+q.u}" aria-label="Remove ${esc(q.t)}"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button>` : "")).join("")}</ol>` : "<p>No requests in line. Yours would play next.</p>") + `<h2>Then from the party playlist</h2><ol class="stack">${V.next.map((s) => strip(s, "house")).join("")}</ol>`);
-    const vote = (s) => { const k = s.g - s.b; if (this.local) return `<span class="n">${k > 0 ? "+" : ""}${k}</span>`; return `<button class="mini" data-d="1" data-v="${s.v}" aria-pressed="${m[s.v] === 1}" aria-label="Good song: ${esc(s.t)}">${UP}</button><span class="n">${k > 0 ? "+" : ""}${k}</span><button class="mini b" data-d="-1" data-v="${s.v}" aria-pressed="${m[s.v] === -1}" aria-label="Bad song: ${esc(s.t)}">${DOWN}</button>`; };
-    const group = (h, l) => (l.length ? `<h2>${h}</h2><ol class="stack">${l.map((s) => strip(s, "bare", vote(s))).join("")}</ol>` : "");
-    put($('[data-pane="rank"]'), (V.champ ? `<h2>Face-off winner</h2><ul>${strip(V.champ, "", "", CROWN)}</ul>` : "") + (this.local ? "" : group("You haven't voted on these", V.rank.filter((s) => !m[s.v] && s.v !== n.v).reverse())) + group("Best", ranked(V.rank, 1)) + group("Worst", ranked(V.rank, -1)) + group("Tied or no votes yet", V.rank.filter((s) => s.g === s.b && (this.local || m[s.v] || s.v === n.v)).reverse()));
+    const all = rated(V.rank), heard = V.rank.filter((s) => s.v !== n.v || s.n), miss = V.rank.filter((s) => !m[s.v] && s.v !== n.v).reverse(), my = V.rank.find((s) => s.v === this.tro);
+    const line = (s, i) => `<li class="strip rate${s.v === this.tro ? " mine" : ""}">${i == null ? "" : `<span class="n">${i ? i + 1 : CROWN}</span>`}<div><b>${esc(s.t)}</b><span>${esc(s.a)}</span>${s.n || s.tr ? `<small>${scoreLine(s)}</small>` : ""}</div>${this.local ? "" : starButtons(s, m[s.v], this.tro)}</li>`;
+    const group = (h, l, num) => (l.length ? `<h2>${h}</h2><ol class="stack">${l.map((s, i) => line(s, num ? i : null)).join("")}</ol>` : "");
+    put($('[data-pane="rank"]'), (this.local ? "" : `<p class="tip">${TROPHY}<span>${my ? `Your trophy is on <b>${esc(my.t)}</b>. Tap another song's trophy to move it.` : "You have one trophy to give. Tap the trophy on your favorite song of the night."}</span></p>`) + group("Ranking", all, true) + (this.local ? "" : group("You haven't rated these", miss)) + (heard.length ? '<p class="hint">Every score starts near 3 stars and moves as more people rate the song. Trophies break ties.</p>' : '<p class="hint">Songs show up here after they play.</p>'));
   }
 }
 

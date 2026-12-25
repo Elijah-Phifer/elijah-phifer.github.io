@@ -42,7 +42,6 @@ const Karaoke = {
   setMode(mode) { // juke, kara or over
     const S = this.S, was = S.mode; if (mode === was || !["juke", "kara", "over"].includes(mode)) return;
     const sang = S.K && S.K.ph !== "wait"; clearTimeout(this.kt); this.kAt = 0; if (sang) this.unCall();
-    if (S.F) { S.F = null; this.until = this.hold = this.need = this.left = 0; }
     S.mode = mode; if (mode === "kara") S.K ||= newK();
     if (mode === "over") { this.playing = false; clearTimeout(this.dog); this.note(""); try { this.p?.stopVideo(); speechSynthesis.cancel(); } catch (e) {} Crowd.clap(S.vol / 100); return this.changed(); }
     if (was === "over" || sang) return this.advance();
@@ -113,11 +112,14 @@ const MIC = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 
 
 // the end of the night, on the TV and phones
 function recap(V) {
-  const top = ranked(V.rank, 1), first = V.champ || top[0], rest = top.filter((s) => s.v !== first?.v).slice(0, 2), worst = ranked(V.rank, -1)[0], sung = V.kara?.sung || [], names = [...new Set(sung.map((s) => s.by))];
-  const card = (h, s, cls, ic) => `<li class="strip ${cls}">${ic}${thumb(s.v)}<div><small>${h}</small><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div></li>`;
-  return (first ? `<ul class="stack">${card(V.champ ? "Face-off winner" : "The party's favorite", first, "gold", CROWN)}${rest.map((s, i) => card(i ? "Third place" : "Runner-up", s, "", UP)).join("")}${worst ? card("Biggest flop", worst, "house", DOWN) : ""}</ul>` : "")
+  const R = results(V.rank), sung = V.kara?.sung || [], names = [...new Set(sung.map((s) => s.by))], tie = R.win.length > 1, place = ["", "Second place", "Third place"];
+  const lows = R.torn ? 1 : 2, of = (l, n) => l.length > n ? ` (${l.length} songs)` : "";
+  const card = (h, s, cls, ic, say) => `<li class="strip ${cls}">${ic}${thumb(s.v)}<div><small>${h}</small><b>${esc(s.t)}</b><span>${esc(s.a)}</span><small class="sl">${say || scoreLine(s)}</small></div></li>`;
+  const next = R.next.map((s, i) => card(place[R.win.length + i], s, "", TROPHY)).join("");
+  const end = (R.torn ? card("Most controversial", R.torn, "torn", SPLIT, `${R.torn.hi} loved it, ${R.torn.lo} didn't`) : "") + R.low.slice(0, lows).map((s) => card(R.low.length > 1 ? "Tied for lowest rated" + of(R.low, lows) : "Lowest rated", s, "low", STAR)).join("");
+  return (R.win.length ? `<ul class="${tie ? "duo" : "stack"}">${R.win.slice(0, 4).map((s) => card(tie ? "Tied for song of the night" + of(R.win, 4) : "Song of the night", s, "gold", CROWN)).join("")}</ul>${next ? `<ul class="duo">${next}</ul>` : ""}${end ? `<ul class="duo">${end}</ul>` : ""}${R.all.length > 2 && !R.torn ? '<p class="agree">No song split the room tonight.</p>' : ""}` : "")
     + (names.length ? `<div class="sang">${MIC}<div><b>${sung.length} karaoke song${sung.length > 1 ? "s" : ""}</b><span>Take a bow, ${esc(names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0])}!</span></div></div>` : "")
-    + (first || names.length ? "" : "<p>Thanks for coming!</p>");
+    + (R.win.length || names.length ? "" : "<p>Thanks for coming!</p>");
 }
 
 // what a guest sees at the top of the phone during karaoke
