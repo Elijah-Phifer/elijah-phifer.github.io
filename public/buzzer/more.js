@@ -132,7 +132,8 @@ KtZ6rmdfUv8|Away in a Manger|Nat King Cole||2 b hj 1
 APaZ3lGZWbg|Frosty the Snowman|Nat King Cole|frosty|1 b cfj 1`.split("\n").map((l) => { const [yt, title, by, alt, t] = l.split("|"); return setTag({ id: "s" + yt, yt, title, by, alt: alt ? alt.split(";") : [] }, t); }));
 SONGS.forEach((x) => { if (/Nat King|Nancy Wilson|Guaraldi|Eartha|Sinatra/.test(x.by) && x.kind && !x.kind.includes("j")) x.kind += "j"; });
 // KEM and songs from Black movies. The last letters: x a Christmas song, n not one, m from a movie.
-SONGS.push(...`DiV7ffrd4mo|Be Mine for Christmas|KEM and Ledisi|be mine|4 b s 1|x
+SONGS.push(...`JTL2QGlibo4|Sleigh Ride|TLC||3 b s 2|x
+DiV7ffrd4mo|Be Mine for Christmas|KEM and Ledisi|be mine|4 b s 1|x
 dHd89cWxoNI|A Christmas Song for You|KEM|christmas song for you|4 a s 2|x
 jxCNVKVF8LY|Doo Wop Christmas|KEM|thats what christmas is all about|4 a s 2|x
 -4kOoUlwFFg|Merry Christmas Baby|KEM||4 a s 1|x
