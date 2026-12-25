@@ -133,6 +133,38 @@ APaZ3lGZWbg|Frosty the Snowman|Nat King Cole|frosty|1 b cfj 1`.split("\n").map((
 SONGS.forEach((x) => { if (/Nat King|Nancy Wilson|Guaraldi|Eartha|Sinatra/.test(x.by) && x.kind && !x.kind.includes("j")) x.kind += "j"; });
 // KEM and songs from Black movies. The last letters: x a Christmas song, n not one, m from a movie.
 SONGS.push(...`JTL2QGlibo4|Sleigh Ride|TLC||3 b s 2|x
+tw-zv89q0yo|Christmas Time Again|Ashanti|its christmas time again|4 a s 3|x
+JgCB4pEgZYE|Soul Holidays|Sounds of Blackness|soul holiday|3 a s 3|x
+pBLDd_brEjk|O Come All Ye Faithful|Kirk Franklin|come all ye faithful|3 b sh 1|x
+ramC2fjf89E|8 Days of Christmas|Destiny's Child|eight days of christmas|4 b s 1|x
+5xMWI3JtNdQ|Baby, It's Cold Outside|Vanessa Williams|its cold outside|3 a s 1|x
+Qdgksm4wvDY|My Favorite Things|The Supremes|favorite things;these are a few of my favorite things|2 b s 1|x
+GSJ_gSQJzqE|Jingle Bells|Natalie Cole||3 b sj 1|x
+wHbGOkKlH8k|Someday at Christmas|Stevie Wonder|some day at christmas|2 b s 2|x
+3hfqK11wLy0|The Chipmunk Song (Christmas Don't Be Late)|Bryson Tiller|chipmunk song;christmas dont be late|4 b s 2|x
+PlCSu0-cRqM|Run Rudolph Run|Chuck Berry|run run rudolph|1 b sc 1|x
+ixfJdZQ3EMs|Gee Whiz, It's Christmas|Carla Thomas|gee whiz|2 a s 3|x
+knTwDZY7DzY|Please Come Home for Christmas|Aaron Neville|come home for christmas|3 a s 2|x
+I6LTIZcfsrI|Give Love on Christmas Day|Ledisi|give love|4 a s 2|x
+GRFG-sdAulk|Winter Wonderland|Bryson Tiller|walking in a winter wonderland|4 b s 1|x
+-mXc0xrPt04|Do You Hear What I Hear?|Whitney Houston||3 b sh 1|x
+7oTp71aY80I|Sleigh Ride|Tamar Braxton||4 b s 1|x
+tcgpvqdgTGM|Christmas Time Is Here|Toni Braxton||4 a s 2|x
+tAnptDNOO6U|Give Love on Christmas Day|Johnny Gill|give love|3 a s 2|x
+e6AuKv20HPs|I Can Hardly Wait 'Til Christmas|The O'Jays|i can hardly wait until christmas;cant hardly wait til christmas;hardly wait til christmas|3 a s 3|x
+u0iD7W1_MF4|Jesus Is the Reason for the Season|Kirk Franklin|reason for the season|3 b sh 1|x
+rKEDGApO8D8|I Want to Come Home for Christmas|Marvin Gaye|come home for christmas;i wanna come home for christmas|2 a s 2|x
+Ourp_aCaOCE|Litmas|DRAM||4 b s 3|x
+SuxKvwm0HH0|Someday at Christmas|Mario|some day at christmas|4 b s 2|x
+kZHjVORa4EM|I Got Your Christmas Right Here|Aloe Blacc|christmas right here;got your christmas right here|4 a s 3|x
+uE0osjV0mOI|White Christmas|The O'Jays||3 b s 1|x
+ibLZJvbW430|Winter Wonderland|Aretha Franklin|walking in a winter wonderland|2 b s 1|x
+TlCgsVQ6xCE|Baby, It's Cold Outside|Fantasia|its cold outside|4 a s 1|x
+lVSQnn7asKs|Frosty the Snowman|Ella Fitzgerald|frosty|2 b fj 1|x
+aEUXjyL5Vys|The Christmas Song|Alex Isley|chestnuts roasting on an open fire;merry christmas to you;chestnuts|4 a s 1|x
+-hNBhifR4Ig|A Merry Black Christmas|Leon Bridges|merry black christmas|4 a s 3|x
+TlzqH54EWjY|Give Love on Christmas Day|PJ Morton|give love|4 a s 2|x
+8aa3OCTyY68|God Rest Ye Merry Gentlemen|Kenny Lattimore|tidings of comfort and joy;god rest you merry gentlemen|3 a sh 2|x
 DiV7ffrd4mo|Be Mine for Christmas|KEM and Ledisi|be mine|4 b s 1|x
 dHd89cWxoNI|A Christmas Song for You|KEM|christmas song for you|4 a s 2|x
 jxCNVKVF8LY|Doo Wop Christmas|KEM|thats what christmas is all about|4 a s 2|x
