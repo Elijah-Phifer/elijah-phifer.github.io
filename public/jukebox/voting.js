@@ -11,7 +11,7 @@ const better = (x, y) => y.sc - x.sc || y.tr - x.tr || y.five - x.five || y.n - 
 const rated = (rank) => rank.filter((s) => s.n || s.tr).sort(better);
 function results(rank) {
   const all = rated(rank), win = all.filter((s) => better(s, all[0]) === 0), rest = all.slice(win.length), others = rest.filter((s) => s.n);
-  const low = others.length ? others.filter((s) => better(s, others.at(-1)) === 0).slice(-2) : [];
+  const low = others.length ? others.filter((s) => better(s, others.at(-1)) === 0) : [];
   // most controversial: some people loved it and some didn't. More people on both sides counts for more.
   const torn = (l) => l.filter((s) => s.hi && s.lo).sort((x, y) => y.split - x.split || y.n - x.n || Math.abs(x.avg - 3) - Math.abs(y.avg - 3))[0];
   return { all, win, next: rest.filter((s) => !low.includes(s)).slice(0, Math.max(0, 3 - win.length)), low, torn: torn(others.filter((s) => !low.includes(s))) };
