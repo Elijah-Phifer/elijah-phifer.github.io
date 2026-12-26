@@ -24,7 +24,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 qrcode-generator by Kazuhiko Arase (MIT). QR Code is a registered trademark of DENSO WAVE.
 
-(Press Start 2P and Jersey 15 are used by Jingle Buzz only; the license text below also covers Outfit and Oleo Script.)
+(The license text below also covers Outfit and Oleo Script.)
 Press Start 2P (OFL 1.1)
 Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"
 
